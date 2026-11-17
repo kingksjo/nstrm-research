@@ -24,3 +24,9 @@ python -m src.toy_run --config config/toy.yaml
 ```powershell
 pytest
 ```
+
+## Documentation & Outputs
+
+- Written decisions and stage findings: [docs/](docs/README.md)
+- Generated charts and tables (gitignored): `reports/`
+- Experiment run log: `experiments/trial_log.csv`
