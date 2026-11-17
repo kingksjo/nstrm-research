@@ -1,0 +1,29 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data & generated outputs (raw vendor data is never committed)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+reports/*
+!reports/.gitkeep
+experiments/*.csv
+experiments/*.parquet
+!experiments/.gitkeep
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

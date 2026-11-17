@@ -1,0 +1,2 @@
+# Stage 1 (Data): add vendor SDK, exchange-calendars, and schema validation when vendor is chosen.
+-r base.txt

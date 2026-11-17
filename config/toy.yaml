@@ -1,0 +1,31 @@
+experiment:
+  name: stage0_toy_run
+  seed: 42
+  trial_log_path: experiments/trial_log.csv
+  notes: "Stage 0 synthetic random-walk end-to-end smoke check"
+
+dates:
+  start: "2015-01-01"
+  end: "2022-12-31"
+  locked_test_start: "2023-01-01"
+
+universe:
+  markets:
+    - SYNTH_A
+    - SYNTH_B
+    - SYNTH_C
+
+costs:
+  one_way_bps: 2.0
+  multiplier: 1.0
+
+windows:
+  vol_span: 60
+  fast_ma: 16
+  slow_ma: 64
+  target_vol: 0.10
+  forecast_cap: 2.0
+
+synthetic:
+  annual_drift: 0.02
+  annual_vol: 0.15
