@@ -1,0 +1,37 @@
+experiment:
+  name: fx_trend_20d_six_pair_v1
+  seed: 0
+dates:
+  start: "2023-08-01"
+  end: "2024-12-31"
+  locked_test_start: "2025-01-01"
+universe:
+  markets: [EURUSD, USDJPY, GBPUSD, AUDUSD, USDCAD, USDCHF]
+data:
+  quotes: data/processed/histdata_fx/fcf980d16aa61903c7cb7a8c8199e1fdc26c4b559dea8205b5cfb347c85ba868
+  financing: data/processed/fx_financing/six_pair_development
+  expected_development_hashes:
+    EURUSD: 40193a524b31
+    USDJPY: 4ec1f5746d70
+    GBPUSD: 1f8481f1d7d3
+    AUDUSD: 7556cd58d64e
+    USDCAD: 2e5b9c046d61
+    USDCHF: c090602d3dd2
+portfolio:
+  initial_equity: 100000
+  max_leverage: 2.0
+windows:
+  lookback_sessions: 20
+  vol_span: 60
+  vol_floor: 0.01
+  target_vol: 0.10
+costs:
+  execution_cost_multiplier: 1.0
+  commission_bps: 0.0
+  slippage_bps: 0.2
+  annual_financing_markup: 0.01
+  include_financing: true
+checks:
+  execution_cost_multipliers: [0, 2, 3]
+  financing_markups: [0.005, 0.02]
+  extra_signal_delay_sessions: 1

@@ -201,8 +201,10 @@ Adopt a candidate only if all four conditions hold.
   SIC calendar. Treat the first Monday in August as a CAD FX holiday,
   consistent with EBS and the broker's observed funding shift.
   [BIS policy rates](https://data.bis.org/topics/CBPOL) · [OANDA financing](https://www.oanda.com/us-en/trading/financing-fees/) · [EBS settlement conventions](https://www.cmegroup.com/content/dam/cmegroup/documents/ebs_value-date-calendar.pdf) · [UK bank holidays](https://www.gov.uk/bank-holidays) · [RBA FX settlement](https://www.rba.gov.au/payments-and-infrastructure/rits/information-papers/cls-rits-session-times-and-operational-arrangements/introduction.html) · [Payments Canada closures](https://www.payments.ca/system-closure-schedule) · [Swiss SIC holidays](https://www.six-group.com/dam/download/banking-services/interbank-clearing/en/payment_services/sic/banking-holidays.pdf)
-- Keep the development dates and missing-quote rules from the pilot if
-  coverage supports them. Freeze the checked data fingerprints before
-  scoring. Keep the 20-session rule, the volatility sizing formula,
+- Keep August 2023 through December 2024 and the missing-quote rules
+  from the pilot. All six pairs had both required quotes on 354 of 371
+  weekdays. Freeze the checked fingerprints in
+  [the six-pair baseline config](../config/fx_six_pair_baseline.yaml)
+  before scoring. Keep the 20-session rule, the volatility sizing formula,
   portfolio risk budget, trading costs and execution convention. Split
   the budget equally across the six pairs. The final holdout stays locked.

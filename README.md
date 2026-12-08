@@ -116,6 +116,11 @@ The data audit consumes the printed quote snapshot, financing directory and
 H.10 CSV. See [the six-pair research decisions](docs/decisions.md#six-pair-development-baseline)
 for source and settlement details.
 
+```powershell
+python -m src.data.fx_six_pair_audit --quotes data/processed/histdata_fx/fcf980d16aa61903c7cb7a8c8199e1fdc26c4b559dea8205b5cfb347c85ba868 --financing data/processed/fx_financing/six_pair_development --reference data/raw/fred_fx/h10_six_pair_development.csv
+python -m src.fx_baseline --config config/fx_six_pair_baseline.yaml --output reports/fx_six_pair_baseline
+```
+
 ## Stage 0 Quickstart
 
 1. Create/activate a Python 3.11+ virtual environment and install pinned dependencies:

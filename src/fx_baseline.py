@@ -1,4 +1,4 @@
-"""Score and log the frozen Stage 3 FX trend baseline on development data."""
+"""Score and log the frozen FX trend baseline on development data."""
 
 import argparse
 import json

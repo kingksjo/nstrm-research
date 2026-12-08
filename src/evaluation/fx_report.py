@@ -94,7 +94,9 @@ def write_fx_report(output: Path, manifest: dict) -> None:
         "Financing is estimated. See the manifest and per-scenario ledgers for settings, "
         "data fingerprints, missing quote counts and terminal exposures.",
         "",
-        "Stage 4 adds benchmark comparisons. Stage 5 adds uncertainty estimates.",
+        "Stage 4 adds benchmark comparisons. Stage 5 adds uncertainty estimates."
+        if len(markets) == 2
+        else "This development run records the six-pair baseline for the ML comparison.",
         "",
         "![Equity and drawdown](equity_drawdown.png)",
         "",
