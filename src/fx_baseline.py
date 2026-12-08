@@ -247,7 +247,7 @@ def main() -> None:
     parser.add_argument("--purpose", choices=("score", "replay"), default="score")
     args = parser.parse_args()
     output = run_fx_baseline(args.config, args.output, args.log, purpose=args.purpose)
-    print(f"Stage 3 development report: {output / 'report.md'}")
+    print(f"FX development baseline report: {output / 'report.md'}")
 
 
 if __name__ == "__main__":

@@ -180,9 +180,30 @@ Stage-by-stage observations and verdicts.
   baseline on the common six-pair development sample before fitting ML.
 
 ## Stage 6 — ML Layer Verdict
-- **Status:** Not started
-- **Trials run:** *TBD*
-- **Verdict:** *TBD*
+
+- **Six-pair data** Added GBP/USD, AUD/USD, USD/CAD and USD/CHF. All six
+  pairs had both required quotes on 354 of 371 development weekdays.
+  The cutoff quotes' median absolute deviations from H.10 noon reference
+  rates ranged from 7.7 to 11.2 basis points. Financing inputs cover
+  371 weekdays per pair. Charge days matched 348 of 348 broker observations.
+  The annualized rate proxy had a median absolute error of 0.17 percentage
+  points on the available broker overlap. See `reports/fx_six_pair_data.md`
+  and `reports/fx_six_pair_financing.md`.
+- **Expanded baseline** Commit `39cd32e466db` froze the validated inputs
+  before scoring. Applying the original trend rule and risk and cost
+  settings to the six-pair development portfolio returned **2.71%** net,
+  with 0.218 Sharpe and 6.63% maximum observed drawdown. Doubled execution
+  costs reduced the return to 2.11%. The one-session delay check returned
+  7.00%. The primary remains the original timing. The original EUR/USD
+  and USD/JPY inputs and two-pair baseline fingerprint still match the pilot.
+- **Reproducibility** Run `20261208T144007-43c5e527` and replay
+  `20261208T144037-d2aaf02c` matched all seven scenario metrics and ledger
+  fingerprints. Both were logged. The report and ledgers are in
+  `reports/fx_six_pair_baseline/20261208T144007-43c5e527/`. The manifest
+  SHA-256 is `07a6ed0b23f32cee4f56035776921ace7c404d1c754fcb21836f4eed849d7868`.
+- **Next** Fit the first logistic model on the six-pair development data
+  with the frozen Stage 5 folds. ML candidate trials are still at zero.
+  The 2025 holdout remains locked.
 
 ## Stage 7 — Commodity Futures Extension
 - **Status:** Deferred until after the FX study
