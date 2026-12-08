@@ -99,6 +99,23 @@ uncertainty chart under `reports/fx_stage5/` and logs its outcome in
 `experiments/fx_trials.sqlite3`. See the
 [evaluation and ML decision rules](docs/decisions.md#stage-5-pre-registered-ml-decision-rule).
 
+## Six-pair FX Development Baseline
+
+Use [the six-pair quote configuration](config/histdata_fx_six_pair_development.yaml)
+to download and process the development archives. The final January archive
+contains the boundary execution window. The development loader excludes
+quotes outside the development period.
+
+```powershell
+python -m src.data.histdata_download --config config/histdata_fx_six_pair_development.yaml
+python -m src.data.histdata_fx --config config/histdata_fx_six_pair_development.yaml --reference data/raw/fred_fx/h10_six_pair_development.csv --report reports/fx_six_pair_quotes.md
+python -m src.data.fx_financing --config config/histdata_fx_six_pair_development.yaml --bis data/raw/bis_fx/six_pair_policy_rates.xml --broker-directory data/raw/oanda_fx --oanda data/raw/oanda_fx/six_pair_validation.json --output data/processed/fx_financing/six_pair_development --report reports/fx_six_pair_financing.md
+```
+
+The data audit consumes the printed quote snapshot, financing directory and
+H.10 CSV. See [the six-pair research decisions](docs/decisions.md#six-pair-development-baseline)
+for source and settlement details.
+
 ## Stage 0 Quickstart
 
 1. Create/activate a Python 3.11+ virtual environment and install pinned dependencies:

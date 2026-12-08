@@ -74,6 +74,27 @@ def test_usdjpy_constant_units_match_independent_buy_and_hold(direction):
     assert result.portfolio["JPY_units"].iloc[-1] == -direction * 10_000
 
 
+@pytest.mark.parametrize(
+    ("pair", "quote", "pnl"),
+    [
+        ("GBPUSD", "USD", 20.0),
+        ("AUDUSD", "USD", 20.0),
+        ("USDCAD", "CAD", 100 * (1 - 1.2 / 1.4)),
+        ("USDCHF", "CHF", 100 * (1 - 1.2 / 1.4)),
+    ],
+)
+def test_added_pairs_mark_gain_and_exposure_in_the_correct_currency(pair, quote, pnl):
+    frame = price_path([1.1, 1.3, 1.4], [1.2, 1.3, 1.4])
+    targets = pd.DataFrame({pair: 100.0}, index=frame.index)
+    result = run_fx_backtest(
+        {pair: frame}, target_units=targets, settings=FxSettings(include_financing=False)
+    )
+    last = result.portfolio.iloc[-1]
+    assert last["observed_pnl_usd"] == pytest.approx(pnl)
+    assert last[f"{pair[:3]}_units"] == 100.0
+    assert last[f"{quote}_units"] == -120.0
+
+
 def test_usdjpy_reduction_and_reversal_lock_realized_pnl_in_usd():
     prices = price_path([98, 110, 125, 100], [100, 120, 125, 100])
     orders = pd.DataFrame({"USDJPY": [100, 40, -50, np.nan]}, index=prices.index)

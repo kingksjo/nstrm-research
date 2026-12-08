@@ -1,4 +1,4 @@
-"""Load the audited EUR/USD and USD/JPY inputs for the development backtest."""
+"""Load audited FX quotes and financing for the development backtest."""
 
 from pathlib import Path
 
@@ -10,6 +10,7 @@ import pyarrow.parquet as pq
 from src.data.dukascopy_fx import session_times
 
 PAIRS = ("EURUSD", "USDJPY")
+ALL_PAIRS = (*PAIRS, "GBPUSD", "AUDUSD", "USDCAD", "USDCHF")
 DEVELOPMENT_START = pd.Timestamp("2023-08-01")
 HOLDOUT_START = pd.Timestamp("2025-01-01")
 SIGNAL_TIMEZONE = "America/New_York"
@@ -42,7 +43,7 @@ def _parquet_slice(path, columns, start, end, *conditions):
 
 
 def load_fx_development(
-    quotes_path: Path, financing_path: Path, start: str, end: str
+    quotes_path: Path, financing_path: Path, start: str, end: str, *, pairs=PAIRS
 ) -> dict[str, pd.DataFrame]:
     """Return only development sessions and quotes available inside the requested window."""
     start, end = pd.Timestamp(start), pd.Timestamp(end)
@@ -50,8 +51,10 @@ def load_fx_development(
         raise ValueError("FX development dates must be within 2023-08-01 through 2024-12-31.")
     end_utc = (end + pd.Timedelta(days=1)).tz_localize(SIGNAL_TIMEZONE).tz_convert("UTC")
     dates = pd.bdate_range(start, end, name="session_date")
+    if not pairs or len(pairs) != len(set(pairs)) or set(pairs) - set(ALL_PAIRS):
+        raise ValueError("Choose distinct supported FX pairs.")
     frames = {}
-    for pair in PAIRS:
+    for pair in pairs:
         quote_file = quotes_path / f"{pair}.parquet"
         quotes = _parquet_slice(quote_file, (*SIGNAL_COLUMNS, "london_target_utc"), start, end)
         fills = _parquet_slice(
@@ -70,8 +73,8 @@ def load_fx_development(
 
 def validate_fx_sessions(frames: dict[str, pd.DataFrame]) -> None:
     """Check event ordering, supported currency pairs, quote integrity and financing."""
-    if not frames or set(frames) - set(PAIRS):
-        raise ValueError("FX backtest inputs must contain EURUSD and/or USDJPY.")
+    if not frames or set(frames) - set(ALL_PAIRS):
+        raise ValueError("FX backtest inputs must contain supported USD crosses.")
     dates = next(iter(frames.values())).index
     if not isinstance(dates, pd.DatetimeIndex) or dates.empty or dates.tz is not None:
         raise ValueError("FX session dates must be a nonempty, timezone-naive DatetimeIndex.")

@@ -33,8 +33,10 @@ def _metrics_row(name, value):
 def write_fx_report(output: Path, manifest: dict) -> None:
     cases = manifest["scenarios"]
     baseline = cases["baseline"]
+    markets = manifest["config"]["universe"]["markets"]
+    title = "Stage 3 FX trend baseline" if len(markets) == 2 else "Six-pair FX trend baseline"
     lines = [
-        "# Stage 3 FX trend baseline",
+        f"# {title}",
         "",
         f"Development window: {manifest['start']} through {manifest['end']}. "
         f"Holdout begins {manifest['locked_test_start']}.",

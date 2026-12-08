@@ -1,4 +1,4 @@
-"""Build and audit overnight financing estimates for the two pilot FX pairs."""
+"""Build and audit overnight financing estimates for supported USD pairs."""
 
 import argparse
 import csv
@@ -11,6 +11,7 @@ from xml.etree import ElementTree
 
 import pandas as pd
 import yaml
+from dateutil.relativedelta import MO
 from pandas.tseries.holiday import (
     AbstractHolidayCalendar,
     EasterMonday,
@@ -18,10 +19,21 @@ from pandas.tseries.holiday import (
     Holiday,
     USFederalHolidayCalendar,
     nearest_workday,
+    next_monday,
+    next_monday_or_tuesday,
     sunday_to_monday,
 )
+from pandas.tseries.offsets import DateOffset, Easter
+from pandas.tseries.offsets import Day as DayOffset
 
 PAIRS = {"EURUSD": ("XM", "US"), "USDJPY": ("US", "JP")}
+ALL_RATES = {
+    **PAIRS,
+    "GBPUSD": ("GB", "US"),
+    "AUDUSD": ("AU", "US"),
+    "USDCAD": ("US", "CA"),
+    "USDCHF": ("US", "CH"),
+}
 DAY = timedelta(days=1)
 
 
@@ -44,6 +56,61 @@ def settlement_holidays(start: date, end: date, japan_path: Path) -> dict:
         area: set(AbstractHolidayCalendar(rules=rules).holidays(start, end).date)
         for area, rules in (("US", fedwire), ("XM", target))
     }
+    new_year = Holiday("New Year", month=1, day=1, observance=next_monday)
+    christmas = Holiday("Christmas Day", month=12, day=25, observance=next_monday)
+    boxing_day = Holiday("Boxing Day", month=12, day=26, observance=next_monday_or_tuesday)
+    calendars = {
+        "GB": [
+            new_year,
+            GoodFriday,
+            EasterMonday,
+            christmas,
+            boxing_day,
+            Holiday("Early May", month=5, day=1, offset=DateOffset(weekday=MO(1))),
+            Holiday("Spring bank holiday", month=5, day=31, offset=DateOffset(weekday=MO(-1))),
+            Holiday("Summer bank holiday", month=8, day=31, offset=DateOffset(weekday=MO(-1))),
+        ],
+        "AU": [
+            new_year,
+            GoodFriday,
+            EasterMonday,
+            christmas,
+            boxing_day,
+            Holiday("Australia Day", month=1, day=26, observance=next_monday),
+            Holiday("Anzac Day", month=4, day=25),
+            Holiday("King's Birthday", month=6, day=1, offset=DateOffset(weekday=MO(2))),
+            Holiday("Sydney August bank holiday", month=8, day=1, offset=DateOffset(weekday=MO(1))),
+            Holiday("NSW Labour Day", month=10, day=1, offset=DateOffset(weekday=MO(1))),
+        ],
+        "CA": [
+            new_year,
+            GoodFriday,
+            christmas,
+            boxing_day,
+            Holiday("Victoria Day", month=5, day=24, offset=DateOffset(weekday=MO(-1))),
+            Holiday("Canada Day", month=7, day=1, observance=next_monday),
+            Holiday("CAD FX Civic Holiday", month=8, day=1, offset=DateOffset(weekday=MO(1))),
+            Holiday("Labour Day", month=9, day=1, offset=DateOffset(weekday=MO(1))),
+            Holiday("Truth and Reconciliation", month=9, day=30, observance=next_monday),
+            Holiday("Thanksgiving", month=10, day=1, offset=DateOffset(weekday=MO(2))),
+            Holiday("Remembrance Day", month=11, day=11, observance=next_monday),
+        ],
+        "CH": [
+            Holiday("New Year", month=1, day=1),
+            Holiday("Berchtoldstag", month=1, day=2),
+            GoodFriday,
+            EasterMonday,
+            Holiday("Labour Day", month=5, day=1),
+            Holiday("Ascension", month=1, day=1, offset=[Easter(), DayOffset(39)]),
+            Holiday("Whit Monday", month=1, day=1, offset=[Easter(), DayOffset(50)]),
+            Holiday("Swiss National Day", month=8, day=1),
+            Holiday("Christmas Day", month=12, day=25),
+            Holiday("December 26", month=12, day=26),
+        ],
+    }
+    for area, rules in calendars.items():
+        holidays[area] = set(AbstractHolidayCalendar(rules=rules).holidays(start, end).date)
+    holidays["GB"].add(date(2023, 5, 8))
     with japan_path.open(encoding="cp932", newline="") as source:
         rows = csv.reader(source)
         next(rows)
@@ -60,8 +127,7 @@ def settlement_holidays(start: date, end: date, japan_path: Path) -> dict:
     return holidays
 
 
-def spot_date(trade: date, foreign_holidays: set, usd_holidays: set) -> date:
-    remaining = 2
+def spot_date(trade: date, foreign_holidays: set, usd_holidays: set, remaining: int = 2) -> date:
     while remaining:
         trade += DAY
         if trade.weekday() < 5 and trade not in foreign_holidays:
@@ -76,14 +142,18 @@ def spot_date(trade: date, foreign_holidays: set, usd_holidays: set) -> date:
 def charge_days(day: date, pair: str, holidays: dict) -> int:
     if day.weekday() >= 5:
         return 0
-    foreign = "XM" if pair == "EURUSD" else "JP"
+    base, quote = ALL_RATES[pair]
+    foreign = quote if base == "US" else base
+    lag = 1 if pair == "USDCAD" else 2
     next_session = day + (3 * DAY if day.weekday() == 4 else DAY)
-    spot = spot_date(day, holidays[foreign], holidays["US"])
-    next_spot = spot_date(next_session, holidays[foreign], holidays["US"])
+    spot = spot_date(day, holidays[foreign], holidays["US"], lag)
+    next_spot = spot_date(next_session, holidays[foreign], holidays["US"], lag)
     return (next_spot - spot).days
 
 
-def bis_rates(bis_path: Path, sessions: pd.DatetimeIndex) -> pd.DataFrame:
+def bis_rates(
+    bis_path: Path, sessions: pd.DatetimeIndex, required=("US", "XM", "JP")
+) -> pd.DataFrame:
     root = ElementTree.parse(bis_path).getroot()
     series = {}
     for group in root.iter("Series"):
@@ -96,8 +166,11 @@ def bis_rates(bis_path: Path, sessions: pd.DatetimeIndex) -> pd.DataFrame:
         if obs:
             series[area] = pd.Series(obs).sort_index()
     dates = pd.DataFrame(series).sort_index()
-    if not {"US", "XM", "JP"}.issubset(dates.columns):
-        raise ValueError("BIS snapshot must contain daily rates for the US, euro area and Japan.")
+    if not set(required).issubset(dates.columns):
+        raise ValueError(
+            f"BIS snapshot is missing required daily rates: {set(required) - set(dates)}"
+        )
+    dates = dates[list(required)]
     # Delay a rate by one date and use the latest earlier observation. This
     # gives us a conservative timestamp assumption for the daily proxy.
     available = dates.set_axis(dates.index + pd.Timedelta(days=1))
@@ -109,10 +182,13 @@ def audit(oanda_path: Path, holidays: dict, estimates: dict) -> list[str]:
     broker = json.loads(oanda_path.read_text(encoding="utf-8"))["days"]
     rows = []
     rate_errors = []
+    pair_errors = {pair: [] for pair in estimates}
     for stamp, entry in broker.items():
         day = date.fromisoformat(stamp)
         for quote in entry.get("quotes", []):
             pair = quote["instrument"].replace("/", "")
+            if pair not in estimates:
+                continue
             expected = charge_days(day, pair, holidays)
             rows.append((stamp, pair, quote["days"], expected))
             if pd.Timestamp(day) in estimates[pair].index and quote["days"]:
@@ -120,6 +196,7 @@ def audit(oanda_path: Path, holidays: dict, estimates: dict) -> list[str]:
                 for side in ("long", "short"):
                     error = abs(float(quote[f"{side}Rate"]) - row[f"{side}_annual_rate"])
                     rate_errors.append(error * 100)
+                    pair_errors[pair].append(error * 100)
     discrepancies = [row for row in rows if row[2] != row[3]]
     lines = [
         "## OANDA US comparison",
@@ -136,6 +213,19 @@ def audit(oanda_path: Path, holidays: dict, estimates: dict) -> list[str]:
             f"{pd.Series(rate_errors).median():.2f} percentage points and a maximum of "
             f"{max(rate_errors):.2f} percentage points."
         )
+    if len(estimates) > 2:
+        lines.extend(
+            [
+                "",
+                "| Pair | Charge-day matches | Median rate error (pp) | Max error (pp) |",
+                "| --- | ---: | ---: | ---: |",
+            ]
+        )
+        for pair in estimates:
+            matches = [actual == model for _, observed, actual, model in rows if observed == pair]
+            errors = pd.Series(pair_errors[pair], dtype=float)
+            rate = f"{errors.median():.2f} | {errors.max():.2f}" if len(errors) else "— | —"
+            lines.append(f"| {pair} | {sum(matches)}/{len(matches)} | {rate} |")
     if discrepancies:
         lines += [
             "",
@@ -148,6 +238,22 @@ def audit(oanda_path: Path, holidays: dict, estimates: dict) -> list[str]:
     return lines
 
 
+def broker_sample(raw: Path, output: Path, pairs) -> None:
+    """Extract supported instruments from saved public broker responses."""
+    days = {}
+    for path in sorted(raw.glob("20??-??-??.json")):
+        with path.open("rb") as handle:
+            digest = file_digest(handle, "sha256").hexdigest()
+        rows = json.loads(path.read_text(encoding="utf-8"))["financingRates"]
+        quotes = [row for row in rows if row["instrument"].replace("/", "") in pairs]
+        if len(quotes) != len(pairs):
+            raise ValueError(f"Broker response is incomplete: {path}")
+        days[path.stem] = {"quotes": quotes, "source_sha256": digest}
+    if not days:
+        raise ValueError(f"No saved broker responses under {raw}")
+    output.write_text(json.dumps({"days": days}, indent=2), encoding="utf-8")
+
+
 def run(config: dict, bis: Path, japan: Path, oanda: Path, output: Path, report: Path) -> None:
     sessions = pd.bdate_range(config["start"], config["end"])
     if sessions.empty:
@@ -156,14 +262,20 @@ def run(config: dict, bis: Path, japan: Path, oanda: Path, output: Path, report:
     broker_dates = json.loads(oanda.read_text(encoding="utf-8"))["days"]
     holiday_end = max(end, date.fromisoformat(max(broker_dates))) + timedelta(days=14)
     holidays = settlement_holidays(start, holiday_end, japan)
-    rates = bis_rates(bis, sessions)
+    pairs = {pair: ALL_RATES[pair] for pair in config.get("pairs", PAIRS)}
+    areas = sorted({area for currencies in pairs.values() for area in currencies})
+    rate_sessions = sessions
+    if len(pairs) > len(PAIRS):
+        broker_sessions = pd.DatetimeIndex(pd.to_datetime(list(broker_dates)))
+        rate_sessions = sessions.union(broker_sessions[broker_sessions.day_of_week < 5])
+    rates = bis_rates(bis, rate_sessions, areas)
     if rates.isna().any().any():
         raise ValueError("BIS history must include an observation for each currency before start.")
     estimates = {}
     markup = config.get("annual_financing_markup", 0.01)
-    for pair, (base, quote) in PAIRS.items():
+    for pair, (base, quote) in pairs.items():
         difference = rates[base] - rates[quote]
-        days = [charge_days(day, pair, holidays) for day in sessions.date]
+        days = [charge_days(day, pair, holidays) for day in rate_sessions.date]
         data = pd.DataFrame(
             {
                 "charge_days": days,
@@ -172,7 +284,7 @@ def run(config: dict, bis: Path, japan: Path, oanda: Path, output: Path, report:
                 "long_annual_rate": difference - markup,
                 "short_annual_rate": -difference - markup,
             },
-            index=sessions.rename("session_date"),
+            index=rate_sessions.rename("session_date"),
         )
         estimates[pair] = data
     output.mkdir(parents=True, exist_ok=True)
@@ -200,6 +312,7 @@ def run(config: dict, bis: Path, japan: Path, oanda: Path, output: Path, report:
         "",
     ]
     for pair, data in estimates.items():
+        data = data.loc[sessions]
         data.reset_index().to_parquet(output / f"{pair}.parquet", index=False)
         values = data["charge_days"].value_counts().sort_index()
         breakdown = ", ".join(f"{count} with {days}" for days, count in values.items())
@@ -223,11 +336,16 @@ def main() -> None:
         "--oanda", type=Path, default=Path("data/raw/oanda_fx/charge_day_validation.json")
     )
     parser.add_argument(
+        "--broker-directory", type=Path, help="Extract the specified pairs into the --oanda file"
+    )
+    parser.add_argument(
         "--output", type=Path, default=Path("data/processed/fx_financing/2023-2025")
     )
     parser.add_argument("--report", type=Path, default=Path("reports/fx_financing_validation.md"))
     args = parser.parse_args()
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    if args.broker_directory:
+        broker_sample(args.broker_directory, args.oanda, config.get("pairs", PAIRS))
     run(config, args.bis, args.japan, args.oanda, args.output, args.report)
 
 

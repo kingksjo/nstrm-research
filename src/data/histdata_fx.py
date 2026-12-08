@@ -23,7 +23,14 @@ from src.data.dukascopy_fx import (
 
 SOURCE_TIMEZONE = timezone(timedelta(hours=-5))
 PRICE_DIVISOR = 1_000_000
-REFERENCE_SERIES = {"EURUSD": "DEXUSEU", "USDJPY": "DEXJPUS"}
+REFERENCE_SERIES = {
+    "EURUSD": "DEXUSEU",
+    "USDJPY": "DEXJPUS",
+    "GBPUSD": "DEXUSUK",
+    "AUDUSD": "DEXUSAL",
+    "USDCAD": "DEXCAUS",
+    "USDCHF": "DEXSZUS",
+}
 
 
 def quote_windows(sessions: dict, width: timedelta) -> tuple[set, set]:
@@ -147,6 +154,7 @@ def run(
     stage.mkdir()
     try:
         for pair, archives in paths.items():
+            print(f"Checking {len(archives)} HistData archives for {pair}.", flush=True)
             ticks, invalid = load_archives(archives, minutes, hours)
             metadata = {**config["pairs"][pair], "price_divisor": PRICE_DIVISOR}
             daily = daily_quotes(sessions, ticks, width, metadata)

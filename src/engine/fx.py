@@ -9,6 +9,7 @@ from src.data.fx_backtest import validate_fx_sessions
 
 TRADING_DAYS = 252
 EPSILON = 1e-10
+CURRENCY_ORDER = ("EUR", "USD", "JPY", "GBP", "AUD", "CAD", "CHF")
 FILL_COLUMNS = (
     "pair",
     "signal_date",
@@ -73,11 +74,11 @@ class _Position:
 
     @property
     def usd_per_base(self) -> float:
-        return self.mid if self.pair == "EURUSD" else 1.0
+        return self.mid if self.pair.endswith("USD") else 1.0
 
     @property
     def usd_per_quote(self) -> float:
-        return 1.0 if self.pair == "EURUSD" else 1.0 / self.mid
+        return 1.0 if self.pair.endswith("USD") else 1.0 / self.mid
 
     def mark(self, mid: float) -> float:
         previous = self.unrealized
@@ -165,6 +166,13 @@ def run_fx_backtest(
         orders = _target_fractions(orders, midpoints, settings)
 
     pairs, dates = sorted(sessions), midpoints.index
+    active_currencies = {currency for pair in pairs for currency in (pair[:3], pair[3:])}
+    # The pilot ledger always included EUR, USD and JPY, even for single-pair controls.
+    currencies = [
+        currency
+        for currency in CURRENCY_ORDER
+        if currency in CURRENCY_ORDER[:3] or currency in active_currencies
+    ]
     rows = {pair: list(sessions[pair].itertuples()) for pair in pairs}
     positions = {pair: _Position(pair) for pair in pairs}
     pending = {}
@@ -253,6 +261,9 @@ def run_fx_backtest(
                 state.pnl += financing
             pnl = cash[pair]
             pnl["financing_usd"] = financing
+            exposure = dict.fromkeys(currencies, 0.0)
+            exposure[pair[:3]] = state.units
+            exposure[pair[3:]] = -state.units * state.entry
             daily.append(
                 dict(
                     session_date=day,
@@ -260,12 +271,12 @@ def run_fx_backtest(
                     **pnl,
                     units=state.units,
                     gross_notional_usd=abs(state.units) * state.usd_per_base,
-                    EUR_units=state.units if pair == "EURUSD" else 0.0,
-                    USD_units=-state.units * state.entry if pair == "EURUSD" else state.units,
-                    JPY_units=-state.units * state.entry if pair == "USDJPY" else 0.0,
+                    **{f"{currency}_units": units for currency, units in exposure.items()},
                     charge_days=row.charge_days,
                     mark_complete=complete,
-                    stale_financing_notional=bool(pair == "EURUSD" and financing and not complete),
+                    stale_financing_notional=bool(
+                        pair.endswith("USD") and financing and not complete
+                    ),
                     observed_pnl_usd=state.pnl,
                 )
             )
@@ -298,9 +309,7 @@ def run_fx_backtest(
         "financing_usd",
         "turnover_usd",
         "gross_notional_usd",
-        "EUR_units",
-        "USD_units",
-        "JPY_units",
+        *(f"{currency}_units" for currency in currencies),
         "observed_pnl_usd",
     ]
     grouped = by_pair.groupby(level="session_date")

@@ -186,3 +186,23 @@ Adopt a candidate only if all four conditions hold.
    frozen trend rule by at least 0.10 net Sharpe on the single 2025
    evaluation. Use matched dates and confirm six-pair data coverage and
    eligibility before running that evaluation.
+
+## Six-pair development baseline
+
+- Add GBP/USD, AUD/USD, USD/CAD and USD/CHF using the same HistData bid
+  and ask windows as the pilot. Compare the New York midpoint with the
+  Federal Reserve's noon reference in the same price units. Separate
+  quote coverage from strategy scoring. [HistData tick format](https://www.histdata.com/f-a-q/data-files-detailed-specification/) · [Federal Reserve H.10 rates](https://www.federalreserve.gov/releases/h10/hist/)
+- Use the prior available BIS policy rates and the same one percentage
+  point annual markup. Compare charge days and rate estimates with the
+  saved OANDA US samples. Use T+1 settlement for USD/CAD and T+2 for the
+  other five pairs. Calendar checks use England and Wales banking holidays,
+  Sydney FX settlement, Canadian payment-system closures and the Swiss
+  SIC calendar. Treat the first Monday in August as a CAD FX holiday,
+  consistent with EBS and the broker's observed funding shift.
+  [BIS policy rates](https://data.bis.org/topics/CBPOL) · [OANDA financing](https://www.oanda.com/us-en/trading/financing-fees/) · [EBS settlement conventions](https://www.cmegroup.com/content/dam/cmegroup/documents/ebs_value-date-calendar.pdf) · [UK bank holidays](https://www.gov.uk/bank-holidays) · [RBA FX settlement](https://www.rba.gov.au/payments-and-infrastructure/rits/information-papers/cls-rits-session-times-and-operational-arrangements/introduction.html) · [Payments Canada closures](https://www.payments.ca/system-closure-schedule) · [Swiss SIC holidays](https://www.six-group.com/dam/download/banking-services/interbank-clearing/en/payment_services/sic/banking-holidays.pdf)
+- Keep the development dates and missing-quote rules from the pilot if
+  coverage supports them. Freeze the checked data fingerprints before
+  scoring. Keep the 20-session rule, the volatility sizing formula,
+  portfolio risk budget, trading costs and execution convention. Split
+  the budget equally across the six pairs. The final holdout stays locked.

@@ -14,7 +14,13 @@ import numpy as np
 import pandas as pd
 
 from src.config import hash_config, load_config
-from src.data.fx_backtest import HOLDOUT_START, PAIRS, SIGNAL_TIMEZONE, load_fx_development
+from src.data.fx_backtest import (
+    ALL_PAIRS,
+    HOLDOUT_START,
+    PAIRS,
+    SIGNAL_TIMEZONE,
+    load_fx_development,
+)
 from src.engine.fx import FxResult, FxSettings, run_fx_backtest, signal_midpoints
 from src.evaluation.fx_metrics import summarize_fx
 from src.evaluation.fx_report import plot_fx_equity, write_fx_report
@@ -122,9 +128,7 @@ def _outcome(result, signals):
         "signal_counts": signals["forecast"].groupby(level="pair").count().to_dict(),
         "execution_status_counts": result.by_pair["execution_status"].value_counts().to_dict(),
         "open_units_at_end": result.by_pair.groupby(level="pair")["units"].last().to_dict(),
-        "currency_exposure_at_end": portfolio[["EUR_units", "USD_units", "JPY_units"]]
-        .iloc[-1]
-        .to_dict(),
+        "currency_exposure_at_end": portfolio.filter(regex=r"^[A-Z]{3}_units$").iloc[-1].to_dict(),
         "fingerprints": {
             "signals": hash_dataframe(signals),
             "fills": hash_dataframe(result.fills),
@@ -145,8 +149,9 @@ def run_fx_baseline(
 ) -> Path:
     """Write immutable per-attempt ledgers and an append-only scenario log."""
     config = load_config(config_path)
-    if tuple(config["universe"]["markets"]) != PAIRS:
-        raise ValueError("The frozen FX baseline requires EURUSD and USDJPY.")
+    pairs = tuple(config["universe"]["markets"])
+    if pairs not in (PAIRS, ALL_PAIRS):
+        raise ValueError("Use the frozen two-pair pilot or six-pair FX universe.")
     dates = config["dates"]
     if pd.Timestamp(dates["locked_test_start"]) != HOLDOUT_START:
         raise ValueError("The Stage 3 holdout boundary is fixed at 2025-01-01.")
@@ -156,7 +161,7 @@ def run_fx_baseline(
     cases = _scenarios(settings, config["checks"])
     data = config["data"]
     sessions = load_fx_development(
-        Path(data["quotes"]), Path(data["financing"]), dates["start"], dates["end"]
+        Path(data["quotes"]), Path(data["financing"]), dates["start"], dates["end"], pairs=pairs
     )
     fingerprints = {pair: hash_dataframe(frame) for pair, frame in sessions.items()}
     if fingerprints != data["expected_development_hashes"]:

@@ -44,3 +44,14 @@ def test_bis_rate_changes_are_not_used_on_the_observation_date(tmp_path):
     sessions = pd.bdate_range("2025-09-17", "2025-09-19")
     rates = bis_rates(source, sessions)
     assert rates["US"].tolist() == [0.04, 0.0375, 0.0375]
+
+
+def test_canadian_dollar_pair_rolls_three_days_on_thursday_and_handles_the_holiday_shift():
+    holidays = {"US": {date(2026, 11, 26)}, "CA": set()}
+    assert charge_days(date(2025, 12, 17), "USDCAD", holidays) == 1
+    assert charge_days(date(2025, 12, 18), "USDCAD", holidays) == 3
+    assert charge_days(date(2026, 11, 24), "USDCAD", holidays) == 2
+    assert charge_days(date(2026, 11, 25), "USDCAD", holidays) == 0
+    civic = {"US": set(), "CA": {date(2026, 8, 3)}}
+    assert charge_days(date(2026, 7, 30), "USDCAD", civic) == 4
+    assert charge_days(date(2026, 7, 31), "USDCAD", civic) == 0
