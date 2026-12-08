@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import json
+import sqlite3
+from contextlib import closing
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -68,3 +71,31 @@ def append_trial_log(log_path: str | Path, record: TrialRecord) -> Path:
             writer.writeheader()
         writer.writerow(row)
     return path
+
+
+def log_fx_trial(path: Path, run_id: str, scenario: str, event: str, details: dict) -> None:
+    """Append an FX trial event transactionally, including incomplete attempts."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path, timeout=30)) as database, database:
+        database.execute(
+            """
+            CREATE TABLE IF NOT EXISTS trial_events (
+                run_id TEXT NOT NULL,
+                scenario TEXT NOT NULL,
+                event TEXT NOT NULL,
+                timestamp_utc TEXT NOT NULL,
+                details_json TEXT NOT NULL,
+                PRIMARY KEY (run_id, scenario, event)
+            )
+            """
+        )
+        database.execute(
+            "INSERT INTO trial_events VALUES (?, ?, ?, ?, ?)",
+            (
+                run_id,
+                scenario,
+                event,
+                dt.datetime.now(dt.timezone.utc).isoformat(),
+                json.dumps(details, sort_keys=True, allow_nan=False),
+            ),
+        )

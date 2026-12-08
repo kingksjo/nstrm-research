@@ -21,6 +21,7 @@ reports/*
 !reports/.gitkeep
 experiments/*.csv
 experiments/*.parquet
+experiments/*.sqlite3*
 !experiments/.gitkeep
 
 # OS / Editor

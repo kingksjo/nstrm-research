@@ -53,6 +53,23 @@ to exercise the simulator on the development data. The loader enforces the
 2025 holdout even if the configuration requests a later end date.
 See [the accounting rules](docs/decisions.md#stage-2-simulator-rules).
 
+## Stage 3 FX Trend Baseline
+
+With the same processed inputs, install the research plotting dependency and
+run the frozen development protocol from the repository root.
+
+```powershell
+python -m pip install -r requirements/research.txt
+python -m src.fx_baseline
+```
+
+Each invocation keeps its report, equity and drawdown chart, config, and
+per-scenario forecasts and ledgers in a new folder under
+`reports/fx_stage3/`. The run records the code revision, development data
+fingerprints, and completed and failed attempts in `experiments/fx_trials.sqlite3`.
+Use `--purpose replay` for a reproduction run. See the
+[frozen baseline settings](docs/decisions.md#stage-3-development-baseline).
+
 ## Stage 0 Quickstart
 
 1. Create/activate a Python 3.11+ virtual environment and install pinned dependencies:
@@ -101,4 +118,5 @@ diagnostic datasets and exits with code 1 when the pilot needs review. Check
 
 - Written decisions and stage findings: [docs/](docs/README.md)
 - Generated charts and tables (gitignored): `reports/`
-- Experiment run log: `experiments/trial_log.csv`
+- FX scenario log: `experiments/fx_trials.sqlite3`
+- Stage 0 toy run log: `experiments/trial_log.csv`

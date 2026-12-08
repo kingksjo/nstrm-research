@@ -22,8 +22,8 @@ Record choices here **before** looking at results (per [systematic-trading-resea
 | Overnight financing | Use the rate-differential proxy below with pair-specific calendar charge days. Use OANDA US historical rates to check the proxy where available. | Charge days matched all 92 OANDA observations checked. BIS rate estimates cover the candidate 2023–2025 history. |
 | Development and locked test dates | Develop on August 2023 through December 2024. Reserve 2025 for the locked test. | The Stage 2 loader enforces the split on session dates and execution quote timestamps. |
 | Execution and quote handling | Use the first valid quote within five minutes of 08:00 London time on the next London weekday. Friday's signal targets Monday. Use bid for sales and ask for buys. | Validated in Stage 1. Stage 2 uses USD as the account currency. |
-| Baseline and risk | Candidate signal is the direction of the trailing 20-session midpoint move. | Confirm lookback, rebalance schedule, risk target, and leverage cap before scoring. |
-| FX cost assumptions | Use observed spreads and signed financing. Commission and slippage are configurable and set to zero in the Stage 2 control. | Freeze the baseline's commission, slippage and risk settings before strategy scoring. |
+| Baseline and risk | Compare cutoff midpoints 20 sessions apart with daily rebalancing. Use the Stage 2 volatility sizing and 2× gross cap. | Frozen in the Stage 3 protocol below. |
+| FX cost assumptions | Both sides of the observed spread, a 0.2 bp slippage allowance per traded side, zero separate commission, and estimated signed overnight financing. | Frozen in the Stage 3 protocol below. |
 | ML target and folds | Initial candidate is the sign of the next five sessions' midpoint move. Use chronological training and test blocks. | Confirm label timestamps, horizon, and fold dates before training. |
 
 ## Stage 1 quote and funding checks
@@ -82,6 +82,35 @@ Record choices here **before** looking at results (per [systematic-trading-resea
 - An execution-cost multiplier of 1 uses the quoted bid or ask. At 0 it
   uses midpoint and removes commission and slippage. At 2 or 3 it scales
   those costs and the distance from midpoint. Financing has its own settings.
+
+## Stage 3 development baseline
+
+- The frozen configuration is [fx_stage3.yaml](../config/fx_stage3.yaml).
+  Use the sign of the current 5 p.m. New York midpoint minus the midpoint
+  exactly 20 scheduled weekday rows earlier. A missing endpoint leaves the
+  signal missing. Zero is an explicit flat target. Re-evaluate each weekday
+  and let the next eligible London quote execute any resize. Keep all
+  weekdays in the ledger, including the initial warm-up.
+- Use a USD 100,000 starting account, equal shares of a 10% annual risk
+  budget, a 60-observation exponentially weighted volatility estimate with a
+  1% floor, and a 2× gross cap. Volatility uses adjacent valid daily
+  midpoints available by the cutoff. Keep the plain rule without a position
+  buffer for the first score.
+- Use observed spreads at 1×, a fixed 0.2 basis point slippage allowance
+  per side of traded notional, and zero separate commission as the
+  spread-based account convention. The allowance is a research assumption.
+  The financing proxy uses the 1 percentage point annual markup.
+- Run 0×, 2× and 3× execution-cost checks with financing enabled. At 1×
+  execution costs, vary the financing markup to 0.5 and 2 percentage
+  points. Run a one-session signal-delay diagnostic at the base settings.
+  Retain every result. The primary scenario is fixed independent of the
+  sensitivities. Record the full date range including warm-up, scores,
+  executions and missing marks. Value any remaining positions at the final
+  eligible cutoff midpoint. Exit costs beyond the window are outside this run.
+- Use the audited August 2023 through December 2024 data, with the 2025
+  holdout enforced for both signal dates and execution quotes. The end-of-day
+  model includes estimated financing from the previously available rate
+  observation. Daily Sharpe uses adjacent valid equity observations.
 
 ## Stage 5 Pre-Registered ML Decision Rule
 
