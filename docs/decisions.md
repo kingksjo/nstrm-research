@@ -112,6 +112,32 @@ Record choices here **before** looking at results (per [systematic-trading-resea
   model includes estimated financing from the previously available rate
   observation. Daily Sharpe uses adjacent valid equity observations.
 
+## Stage 4 development benchmarks
+
+- Replay the original Stage 3 strategy and verify its recorded portfolio
+  fingerprint. Use the same date guard, quotes, financing and 1× execution
+  costs. Start benchmark orders on the October 24, 2023 cutoff, the first
+  decision that led to fills in the frozen baseline. The passive references
+  hold EUR/USD, USD/JPY, or equal initial USD notionals of both. Passive gross
+  exposure starts at one times capital. The basket keeps its initial units
+  and may drift from equal weight. Cash earns zero in this comparison and
+  represents the zero-return or no-position reference.
+- Predefine 500 seeded, independent random direction paths across pairs.
+  Each path starts with equal odds of a long or short and independently
+  switches direction with probability 1/13 per scheduled session. The
+  expected direction duration approximately matches the frozen baseline's
+  12.9-session average closed holding period. Use the same risk sizing as
+  the trend rule. A missing quote follows the normal simulator rules.
+- Compare daily volatility, Sharpe and return correlations on matching
+  active dates whose current and preceding cutoff quotes are both present
+  for both pairs. Show each portfolio's full endpoint return and reconcile
+  its recorded costs. Compare the baseline Sharpe with the distribution of
+  the predefined random runs. This is a development diagnostic. Formal
+  uncertainty estimates belong to Stage 5.
+- Record the seed for each path, all trial outcomes and daily equity. Keep
+  the 2025 holdout locked. The protocol is in
+  [fx_stage4.yaml](../config/fx_stage4.yaml).
+
 ## Stage 5 Pre-Registered ML Decision Rule
 
 *Working rule. Finalize confidence level, block length, consistency thresholds, and the holdout criterion in git before training in Stage 6.*

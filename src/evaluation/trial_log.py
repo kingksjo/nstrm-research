@@ -75,7 +75,13 @@ def append_trial_log(log_path: str | Path, record: TrialRecord) -> Path:
 
 def log_fx_trial(path: Path, run_id: str, scenario: str, event: str, details: dict) -> None:
     """Append an FX trial event transactionally, including incomplete attempts."""
+    log_fx_trials(path, run_id, [(scenario, event, details)])
+
+
+def log_fx_trials(path: Path, run_id: str, events: list[tuple[str, str, dict]]) -> None:
+    """Append a batch of FX trial events in one transaction."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    timestamp = dt.datetime.now(dt.timezone.utc).isoformat()
     with closing(sqlite3.connect(path, timeout=30)) as database, database:
         database.execute(
             """
@@ -89,13 +95,10 @@ def log_fx_trial(path: Path, run_id: str, scenario: str, event: str, details: di
             )
             """
         )
-        database.execute(
+        database.executemany(
             "INSERT INTO trial_events VALUES (?, ?, ?, ?, ?)",
             (
-                run_id,
-                scenario,
-                event,
-                dt.datetime.now(dt.timezone.utc).isoformat(),
-                json.dumps(details, sort_keys=True, allow_nan=False),
+                (run_id, scenario, event, timestamp, json.dumps(details, allow_nan=False))
+                for scenario, event, details in events
             ),
         )

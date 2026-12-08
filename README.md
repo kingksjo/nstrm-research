@@ -70,6 +70,21 @@ fingerprints, and completed and failed attempts in `experiments/fx_trials.sqlite
 Use `--purpose replay` for a reproduction run. See the
 [frozen baseline settings](docs/decisions.md#stage-3-development-baseline).
 
+## Stage 4 FX Benchmarks
+
+Run the benchmark protocol on the same processed development inputs.
+
+```powershell
+python -m src.fx_benchmarks
+```
+
+The command verifies the frozen trend baseline fingerprint, runs the passive
+benchmarks and 500 seeded random strategies, and saves the report, charts,
+and daily paths under a new `reports/fx_stage4/` run folder. Each path is
+logged in `experiments/fx_trials.sqlite3`. The report compares daily scores
+on the same dates. See the
+[benchmark protocol](docs/decisions.md#stage-4-development-benchmarks).
+
 ## Stage 0 Quickstart
 
 1. Create/activate a Python 3.11+ virtual environment and install pinned dependencies:
