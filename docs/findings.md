@@ -127,8 +127,30 @@ Stage-by-stage observations and verdicts.
   comparisons in Stage 4. Uncertainty estimates follow in Stage 5.
 
 ## Stage 4 — Benchmarks & Null Models
-- **Status:** Not started
-- **Takeaways:** *TBD*
+
+- **Frozen comparison** The benchmark protocol was committed before scoring.
+  Run `20261208T132933-dfbd8dd5` used code `c647d1eff536`, configuration
+  `8734a7bd2c8e` and the frozen development data `e754836581cd`. The replayed
+  Stage 3 portfolio matched its original ledger exactly. The return comparison
+  used 298 shared, consecutive observed dates after the first signal.
+- **Passive references** The trend rule returned 5.20%, versus 2.40% for
+  holding the equal-weight basket, −4.84% for EUR/USD, and 9.64% for USD/JPY.
+  Cash returned 0.00%. Long USD/JPY gave the highest total return and had an
+  11.86% maximum drawdown, compared with 5.34% for trend. Matched-date Sharpe
+  was 0.513 for trend, 0.490 for USD/JPY, and 0.256 for the equal-weight
+  basket. Passive controls started at 1× gross exposure. Trend and random
+  signals shared the Stage 3 volatility-sizing rules.
+- **Random reference** The median random Sharpe was −0.194. Of the 500 seeded
+  paths, 116 (23.2%) matched or beat the trend rule. The rule beat most random
+  paths and outperformed the two-pair basket, while the passive USD/JPY
+  position returned more and produced nearly the same risk-adjusted score.
+  Use Stage 5 to estimate uncertainty across dates and benchmark comparisons.
+- **Reproducibility** All 500 paths have queued and completed log entries
+  in `experiments/fx_trials.sqlite3`. The report, paired daily returns,
+  random paths and charts are in `reports/fx_stage4/20261208T132933-dfbd8dd5/`.
+  The run manifest SHA-256 is
+  `5184858ca026ee658bbac9bc0360cedbbfbe5892fac4c0ce384899dc7969cc51`.
+  The 2025 holdout remains locked.
 
 ## Stage 5 — Evaluation Protocol
 - **Status:** Not started
