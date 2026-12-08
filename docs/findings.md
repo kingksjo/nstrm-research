@@ -8,10 +8,31 @@ Stage-by-stage observations and verdicts.
 
 ## Stage 1 — FX Data
 
-- **Status:** FX sample pending.
-- **Next deliverable:** One month of EUR/USD and USD/JPY quotes aligned to
-  5 p.m. New York time, plus a report on quote quality, spreads, and historical
-  financing coverage. FX development and locked test dates are open.
+- **Status:** October 2024 quote ingestion started. The sampler records the
+  final eligible 5 p.m. New York signal quote, the first eligible 8 a.m.
+  London execution quote, and a 5:30 p.m. New York comparison. Full-month
+  coverage and the spread comparison are pending.
+- **First quote check:** For the October 1 EUR/USD signal, the bid–ask spread
+  was 0.7 pips at the signal cutoff, 2.7 pips at 5:30 p.m. New York, and
+  0.1 pips at the next London open. The 5 p.m. midpoint was 1.106785 USD per
+  euro, close to the Fed's noon reference of 1.1067 for that date. This checks
+  one session and the price units. [Federal Reserve H.10](https://www.federalreserve.gov/releases/h10/20241007/)
+- **Broker financing:** The OANDA US public widget endpoint returned both
+  pairs' long and short rates and charge days for December 7, 2026. It rejected
+  October 7, 2024 and October 7, 2010 under its one-year lookback. The public
+  history can help benchmark the proxy on recent dates. [OANDA financing fees](https://www.oanda.com/us-en/trading/financing-fees/)
+- **Fallback inputs:** The BIS returned 23 of 23 October 2024 weekday rates for
+  the euro area (3.50%, then 3.25% from October 23) and Japan (0.25%). It returned
+  22 of 23 for the US (4.875%). The Fed's policy decision history confirms that
+  4.875% was also the target midpoint for the missing October 18 observation.
+  The raw local extract is
+  `data/raw/bis_fx/2024-10-policy-rates.xml`
+  (SHA-256 `63339d23c6040cacd2963900a6a78a36d215f867a8796d8e5de19d5e22dc7af8`).
+  Verify effective and publication dates and pair-specific charge days before
+  producing financing cash flows. [BIS October 2024 data](https://stats.bis.org/api/v1/data/WS_CBPOL/D.US+XM+JP?startPeriod=2024-10-01&endPeriod=2024-10-31) · [Federal Reserve policy decisions](https://www.federalreserve.gov/monetarypolicy/openmarket.htm)
+- **Next deliverable:** Verify daily quote coverage and the spread comparison,
+  then check longer overlapping histories before choosing development and
+  locked test dates.
 
 ### EIA Energy Pilot
 

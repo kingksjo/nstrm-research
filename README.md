@@ -11,6 +11,19 @@ at 8 a.m. London. Check overnight financing coverage and use the documented
 rate proxy if needed. The [research decisions](docs/decisions.md) also record
 the four additional pairs to validate before the ML stage.
 
+Run the Stage 1 quote pilot from the repo root.
+
+```powershell
+python -m src.data.dukascopy_fx --download
+```
+
+If the download is interrupted, the same command reuses completed hourly
+files. After the download completes, pass the printed `--snapshot <path>`
+for an offline rerun. Raw files and their checksums go under
+`data/raw/dukascopy_fx/`, daily Parquet files under
+`data/processed/dukascopy_fx/`, and the quote coverage report is
+`reports/dukascopy_fx.md`.
+
 ## Stage 0 Quickstart
 
 1. Create/activate a Python 3.11+ virtual environment and install pinned dependencies:

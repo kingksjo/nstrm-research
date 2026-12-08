@@ -19,7 +19,7 @@ Record choices here **before** looking at results (per [systematic-trading-resea
 | Decision | Current choice | Status |
 | --- | --- | --- |
 | Quote source and cutoff | Dukascopy bid and ask quotes. Use 5 p.m. New York time and retain UTC timestamps. | Pilot source selected. Verify the sample. |
-| Overnight financing | Check OANDA US long and short rates and applicable days. If access or date coverage is insufficient, use the rate-differential proxy below. | Recorded source order. Verify coverage before scoring. |
+| Overnight financing | Use the rate-differential proxy below for research dates outside the OANDA US public endpoint's one-year window. Use available broker rates to check the proxy on overlap. | October 2024 policy-rate coverage confirmed. Charge days, publication timing and proxy comparison are open. |
 | Development and locked test dates | Choose dates after verifying shared price and financing coverage. | Open. Record before reviewing strategy results. |
 | Execution and quote handling | Use the first valid quote within five minutes of 08:00 London time on the next London weekday. Friday's signal targets Monday. Use bid for sales and ask for buys. | Pilot rule selected before inspecting quotes. Validate spreads and coverage before freezing the baseline. Account currency is open. |
 | Baseline and risk | Candidate signal is the direction of the trailing 20-session midpoint move. | Confirm lookback, rebalance schedule, risk target, and leverage cap before scoring. |

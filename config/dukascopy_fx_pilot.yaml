@@ -1,0 +1,16 @@
+start: "2024-10-01"
+end: "2024-10-31"
+signal_timezone: America/New_York
+signal_time: "17:00"
+execution_timezone: Europe/London
+execution_time: "08:00"
+comparison_time: "17:30"
+window_minutes: 5
+
+pairs:
+  EURUSD:
+    price_divisor: 100000
+    pip_size: 0.0001
+  USDJPY:
+    price_divisor: 1000
+    pip_size: 0.01
