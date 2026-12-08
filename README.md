@@ -38,6 +38,21 @@ The optional FRED CSV compares the late-day quotes with Federal Reserve noon
 reference rates. The financing command consumes the raw BIS, Japan Cabinet
 Office and OANDA files recorded in [the research findings](docs/findings.md).
 
+## Stage 2 FX Simulator
+
+With the processed quote and financing files in place, run the fixed-position
+control from the repository root.
+
+```powershell
+python -m src.fx_run
+```
+
+The control writes the fills, daily pair and portfolio ledgers, and input
+fingerprints under `reports/fx_stage2/`. It opens and closes small positions
+to exercise the simulator on the development data. The loader enforces the
+2025 holdout even if the configuration requests a later end date.
+See [the accounting rules](docs/decisions.md#stage-2-simulator-rules).
+
 ## Stage 0 Quickstart
 
 1. Create/activate a Python 3.11+ virtual environment and install pinned dependencies:

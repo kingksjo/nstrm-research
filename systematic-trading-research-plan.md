@@ -101,7 +101,7 @@ nstrm-research/
 
 ## 5. Stage 2: Backtest harness
 
-**Purpose.** A small, transparent, vectorized engine whose correctness you can fully reason about. Backtrader is deliberately skipped: multi-asset volatility-targeted portfolios are simpler and faster in pandas, and building it yourself exposes every assumption.
+**Purpose.** A small engine with a ledger that traces decisions, fills and financing. Calculate volatility and target weights in pandas, then process timestamped quote events in order to account for fills and open positions.
 
 **Timing convention.** A signal uses quotes available by the cutoff on day t. Execute using the validated next-session rule. The pilot targets the first valid quote from 8:00 to 8:05 a.m. London time on the next London weekday. Store the signal and execution times so a signal cannot trade at the quote that produced it.
 
@@ -130,7 +130,7 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 
 **Deliverables.** Engine package, metrics module, and the test suite from Appendix B.
 
-**Gate.** Constant-long reproduces buy and hold; leak canary produces an obviously impossible Sharpe; random signals produce roughly zero gross Sharpe and negative net Sharpe; realized volatility lands near target.
+**Gate.** Constant-long reproduces buy and hold. The leak canary produces an obviously impossible Sharpe. Random signals produce roughly zero gross Sharpe and negative net Sharpe. Realized volatility lands near target. Confirm quote timing, missing data, signed financing and the development boundary. Run the shifted-signal comparison with the Stage 3 baseline and check label and scaler timing once the ML protocol is in place.
 
 ## 6. Stage 3: Baseline strategy
 

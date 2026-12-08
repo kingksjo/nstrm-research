@@ -1,0 +1,24 @@
+experiment:
+  name: fx_stage2_smoke
+dates:
+  start: "2023-08-01"
+  end: "2024-12-31"
+  locked_test_start: "2025-01-01"
+universe:
+  markets: [EURUSD, USDJPY]
+data:
+  quotes: data/processed/histdata_fx/1056b4d0115c53d7c7482ce6c98294dea6513f107b55cc8829ef2070f6ab68d3
+  financing: data/processed/fx_financing/2023-2025
+portfolio:
+  initial_equity: 100000
+  max_leverage: 2.0
+windows:
+  vol_span: 60
+  vol_floor: 0.01
+  target_vol: 0.10
+costs:
+  execution_cost_multiplier: 1.0
+  commission_bps: 0.0
+  slippage_bps: 0.0
+  annual_financing_markup: 0.01
+  include_financing: true

@@ -20,10 +20,10 @@ Record choices here **before** looking at results (per [systematic-trading-resea
 | --- | --- | --- |
 | Quote source and cutoff | Use HistData's monthly tick archives for bid and ask quotes. Use 5 p.m. New York time and retain UTC timestamps. Keep Dukascopy as a spot-check source. | Common coverage checked for 2023–2025. See the dates below. |
 | Overnight financing | Use the rate-differential proxy below with pair-specific calendar charge days. Use OANDA US historical rates to check the proxy where available. | Charge days matched all 92 OANDA observations checked. BIS rate estimates cover the candidate 2023–2025 history. |
-| Development and locked test dates | Candidate development window is August 2023 through December 2024. Reserve 2025 for the locked test. | Selected from quote and financing coverage. Freeze and enforce in the Stage 2 loader before any strategy scoring. |
-| Execution and quote handling | Use the first valid quote within five minutes of 08:00 London time on the next London weekday. Friday's signal targets Monday. Use bid for sales and ask for buys. | Pilot rule selected before inspecting quotes. Validate spreads and coverage before freezing the baseline. Account currency is open. |
+| Development and locked test dates | Develop on August 2023 through December 2024. Reserve 2025 for the locked test. | The Stage 2 loader enforces the split on session dates and execution quote timestamps. |
+| Execution and quote handling | Use the first valid quote within five minutes of 08:00 London time on the next London weekday. Friday's signal targets Monday. Use bid for sales and ask for buys. | Validated in Stage 1. Stage 2 uses USD as the account currency. |
 | Baseline and risk | Candidate signal is the direction of the trailing 20-session midpoint move. | Confirm lookback, rebalance schedule, risk target, and leverage cap before scoring. |
-| FX cost assumptions | Use observed spreads and separately document slippage, commission, and signed financing. | Confirm the assumptions before scoring. |
+| FX cost assumptions | Use observed spreads and signed financing. Commission and slippage are configurable and set to zero in the Stage 2 control. | Freeze the baseline's commission, slippage and risk settings before strategy scoring. |
 | ML target and folds | Initial candidate is the sign of the next five sessions' midpoint move. Use chronological training and test blocks. | Confirm label timestamps, horizon, and fold dates before training. |
 
 ## Stage 1 quote and funding checks
@@ -57,6 +57,31 @@ Record choices here **before** looking at results (per [systematic-trading-resea
   settlement itself requires both currencies to be open. Handle any position
   held through the New York cutoff independently of whether that day has a
   valid quote. [EBS spot value-date rules](https://www.cmegroup.com/content/dam/cmegroup/documents/ebs_value-date-calendar.pdf) · [OANDA US financing](https://www.oanda.com/us-en/trading/financing-fees/)
+
+## Stage 2 simulator rules
+
+- A forecast ranges from −1 (full short) to +1 (full long). Zero requests an
+  exit. A missing forecast or cutoff quote issues no order. A pending order
+  expires if the next London quote is missing, leaving the position as held.
+- The simulator estimates volatility from past adjacent valid cutoff prices.
+  The control configuration sets a 60-session span, 1% annual volatility floor,
+  10% annual risk target shared across the pairs, and a 2× gross leverage cap.
+  The engine checks the cap again before each fill using the latest available
+  marks and execution costs. Market moves can change leverage between fills.
+- USD/JPY open gains and losses are marked in USD using the current USD/JPY
+  midpoint. Reducing a position realizes that portion in USD at the fill's
+  midpoint for attribution. The ledger books the difference from the fill
+  price as spread cost. Commissions and slippage are separate.
+- An open position with a missing cutoff mark leaves the session's equity
+  blank. Financing still accrues. For EUR/USD, it uses the latest observed
+  USD value of the position and flags this estimate. The next valid mark
+  captures the intervening price move. Daily volatility and Sharpe use pairs
+  of adjacent observed equity values. A catch-up move spanning a missing mark
+  still affects equity, with single-session net P&L left blank. Total return
+  uses observed endpoints and drawdown uses the observed curve.
+- An execution-cost multiplier of 1 uses the quoted bid or ask. At 0 it
+  uses midpoint and removes commission and slippage. At 2 or 3 it scales
+  those costs and the distance from midpoint. Financing has its own settings.
 
 ## Stage 5 Pre-Registered ML Decision Rule
 

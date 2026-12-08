@@ -48,12 +48,11 @@ Stage-by-stage observations and verdicts.
   The audited financing files join to all 783 price session dates for both
   pairs. The local reports are `reports/histdata_fx_2023-2025.md` and
   `reports/fx_financing_validation.md`.
-- **Candidate development split:** Use August 2023 through December 2024 for
+- **Development split:** Use August 2023 through December 2024 for
   the initial baseline. It has both pairs on 361 of 371 candidate weekdays.
   Reserve calendar year 2025 for the locked test, with both pairs on 257 of
-  261 candidate weekdays. This choice uses coverage only. Stage 2 still needs
-  to enforce the split and pass the execution, missing-quote and financing
-  tests before strategy scoring.
+  261 candidate weekdays. This choice uses coverage only. The Stage 2 loader
+  enforces the split.
 
 ### EIA Energy Pilot
 
@@ -77,8 +76,21 @@ Stage-by-stage observations and verdicts.
   before freezing the research input.
 
 ## Stage 2 — Backtest Harness
-- **Status:** Not started
-- **Appendix B test & leak-canary verification:** *TBD*
+
+- **Status:** The USD simulator and metrics are implemented. The fixed-position
+  control exercised 371 development weekdays and four fills. It flagged six
+  sessions where an open position lacked a closing mark. Reproduce the control
+  with `python -m src.fx_run`. The ledgers are under `reports/fx_stage2/`.
+- **Verification:** Synthetic tests cover timing, both sides of the spread,
+  financing through missing marks, USD/JPY conversion and position reversals,
+  the leverage cap, deterministic replay, and the holdout boundary. Independent
+  buy-and-hold, flat, random-signal and volatility-targeting controls pass.
+  The deliberately leaked forecast scores as expected, and changing input
+  quotes after a cutoff leaves the earlier ledger unchanged.
+- **Next stage:** Freeze the trend lookback, rebalancing and baseline risk and
+  cost assumptions before the first development score. The baseline's
+  extra-day delay check belongs with that run. Scaler and label checks belong
+  with evaluation protocol and ML work.
 
 ## Stage 3 — Baseline Strategy
 - **Status:** Not started
