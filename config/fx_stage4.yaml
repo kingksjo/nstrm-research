@@ -4,7 +4,7 @@ baseline_config_hash: abe48cc16e45
 baseline_portfolio_hash: 9342e8b84260
 first_benchmark_signal: "2023-10-24"
 passive_gross_notional: 1.0
-null:
+random_reference:
   trials: 500
   seed: 34021
   expected_direction_sessions: 13

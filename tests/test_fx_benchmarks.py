@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
 from src.fx_benchmarks import common_return_dates, passive_targets, persistent_forecasts
 
@@ -11,6 +14,11 @@ def midpoints():
         {"EURUSD": [1.1, 1.0, 1.2, np.nan, 1.4, 1.3], "USDJPY": [140, 150, 145, 141, 143, 142]},
         index=dates,
     )
+
+
+def test_default_benchmark_config_loads_random_reference():
+    config = yaml.safe_load(Path("config/fx_stage4.yaml").read_text(encoding="utf-8"))
+    assert config["random_reference"]["trials"] == 500
 
 
 def test_passive_basket_uses_fixed_units_from_first_signal():

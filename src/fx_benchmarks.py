@@ -108,8 +108,10 @@ def run_fx_benchmarks(config_path: Path, output_root: Path, log_path: Path) -> P
         "usdjpy_long": {"USDJPY": 1.0},
         "equal_weight": {"EURUSD": 0.5, "USDJPY": 0.5},
     }
-    null = config["null"]
-    trials, seed, duration = null["trials"], null["seed"], null["expected_direction_sessions"]
+    random_config = config["random_reference"]
+    trials = random_config["trials"]
+    seed = random_config["seed"]
+    duration = random_config["expected_direction_sessions"]
     if any(type(value) is not int for value in (trials, seed, duration)):
         raise ValueError("Random trial count, seed and direction duration must be integers.")
     if trials < 1 or seed < 0 or duration < 1:
