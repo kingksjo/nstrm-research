@@ -18,9 +18,9 @@ Record choices here **before** looking at results (per [systematic-trading-resea
 
 | Decision | Current choice | Status |
 | --- | --- | --- |
-| Quote source and cutoff | Dukascopy bid and ask quotes. Use 5 p.m. New York time and retain UTC timestamps. | Pilot source selected. Verify the sample. |
-| Overnight financing | Use the rate-differential proxy below for research dates outside the OANDA US public endpoint's one-year window. Use available broker rates to check the proxy on overlap. | October 2024 policy-rate coverage confirmed. Charge days, publication timing and proxy comparison are open. |
-| Development and locked test dates | Choose dates after verifying shared price and financing coverage. | Open. Record before reviewing strategy results. |
+| Quote source and cutoff | Use HistData's monthly tick archives for bid and ask quotes. Use 5 p.m. New York time and retain UTC timestamps. Keep Dukascopy as a spot-check source. | Common coverage checked for 2023–2025. See the dates below. |
+| Overnight financing | Use the rate-differential proxy below with pair-specific calendar charge days. Use OANDA US historical rates to check the proxy where available. | Charge days matched all 92 OANDA observations checked. BIS rate estimates cover the candidate 2023–2025 history. |
+| Development and locked test dates | Candidate development window is August 2023 through December 2024. Reserve 2025 for the locked test. | Selected from quote and financing coverage. Freeze and enforce in the Stage 2 loader before any strategy scoring. |
 | Execution and quote handling | Use the first valid quote within five minutes of 08:00 London time on the next London weekday. Friday's signal targets Monday. Use bid for sales and ask for buys. | Pilot rule selected before inspecting quotes. Validate spreads and coverage before freezing the baseline. Account currency is open. |
 | Baseline and risk | Candidate signal is the direction of the trailing 20-session midpoint move. | Confirm lookback, rebalance schedule, risk target, and leverage cap before scoring. |
 | FX cost assumptions | Use observed spreads and separately document slippage, commission, and signed financing. | Confirm the assumptions before scoring. |
@@ -43,14 +43,20 @@ Record choices here **before** looking at results (per [systematic-trading-resea
   be validated independently of funding availability.
 - If the history check fails, use daily short-term rates for both currencies
   where available. Use the [BIS daily policy-rate series](https://data.bis.org/topics/CBPOL)
-  as a common fallback. Use rates effective and published by the rollover
-  cutoff, and record series definitions, effective dates and publication lags.
+  as a common fallback. Use the latest BIS observation from an earlier date.
+  This one-date lag is the availability assumption for the proxy.
   For a long pair use base rate minus quote rate, and reverse the differential
   for a short pair. Subtract the same markup on either side. Start with a
   provisional 1 percentage point per year, from OANDA US's published average
   fee for these pairs, and test 0.5 and 2 percentage points. Multiply by
   verified pair-specific charge days divided by 365. Label this as estimated
   financing and compare with broker rates on any verified overlap.
+- Compute charge days as the shift between the current and next weekday's
+  T+2 settlement dates in calendar days. Use TARGET or Bank of Japan holidays
+  for the non-USD leg. An intervening USD holiday can count towards T+2, while
+  settlement itself requires both currencies to be open. Handle any position
+  held through the New York cutoff independently of whether that day has a
+  valid quote. [EBS spot value-date rules](https://www.cmegroup.com/content/dam/cmegroup/documents/ebs_value-date-calendar.pdf) · [OANDA US financing](https://www.oanda.com/us-en/trading/financing-fees/)
 
 ## Stage 5 Pre-Registered ML Decision Rule
 

@@ -5,24 +5,38 @@ rule after trading and overnight financing costs. See the [FX-first research pla
 
 ## Current milestone
 
-Build a one-month EUR/USD and USD/JPY sample from Dukascopy bid and ask quotes.
-Sample daily signals at 5 p.m. New York and test next-session execution quotes
-at 8 a.m. London. Check overnight financing coverage and use the documented
-rate proxy if needed. The [research decisions](docs/decisions.md) also record
-the four additional pairs to validate before the ML stage.
+The EUR/USD and USD/JPY quote audit and financing inputs cover 2023–2025.
+Signals use 5 p.m. New York quotes and simulated trades use the next weekday's
+8 a.m. London window. The [research findings](docs/findings.md) record coverage
+and the financing proxy. The [research decisions](docs/decisions.md) record the
+four additional pairs to validate before the ML stage.
 
-Run the Stage 1 quote pilot from the repo root.
+Save the [HistData Generic ASCII Tick Data archives](https://www.histdata.com/download-free-forex-data/)
+under `data/raw/histdata_fx/` as `EURUSD_2024-10.zip`, `USDJPY_2024-10.zip`,
+`EURUSD_2024-11.zip` and `USDJPY_2024-11.zip`. The November archives contain
+the execution window for the October 31 signals. Run from the repo root.
 
 ```powershell
-python -m src.data.dukascopy_fx --download
+python -m src.data.histdata_fx
 ```
 
-If the download is interrupted, the same command reuses completed hourly
-files. After the download completes, pass the printed `--snapshot <path>`
-for an offline rerun. Raw files and their checksums go under
-`data/raw/dukascopy_fx/`, daily Parquet files under
-`data/processed/dukascopy_fx/`, and the quote coverage report is
-`reports/dukascopy_fx.md`.
+The importer writes daily Parquet and an archive checksum manifest under
+`data/processed/histdata_fx/`. It writes the coverage and spread comparison
+to `reports/histdata_fx_coverage.md`. Use `--config <path>` for a different
+date range. The original Dukascopy sampler is available for quote spot checks.
+
+The candidate longer history is January 2023 through December 2025. With the
+monthly archives in place, including January 2026 for the last execution
+window, run the coverage audit and build the financing inputs.
+
+```powershell
+python -m src.data.histdata_fx --config config/histdata_fx_history.yaml --report reports/histdata_fx_2023-2025.md --reference data/raw/fred_fx/h10_2023-2025.csv
+python -m src.data.fx_financing
+```
+
+The optional FRED CSV compares the late-day quotes with Federal Reserve noon
+reference rates. The financing command consumes the raw BIS, Japan Cabinet
+Office and OANDA files recorded in [the research findings](docs/findings.md).
 
 ## Stage 0 Quickstart
 

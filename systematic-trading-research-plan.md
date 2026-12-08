@@ -86,7 +86,7 @@ nstrm-research/
 
 | Input | Pilot source and use |
 | --- | --- |
-| Price quotes | Use [Dukascopy's historical export](https://www.dukascopy.com/api/data/get/historical-data-export) for timestamped bid and ask quotes. The bid is the quoted sell price, the ask is the quoted buy price, and their midpoint is the price used to build features. |
+| Price quotes | Use [HistData Generic ASCII Tick Data](https://www.histdata.com/f-a-q/data-files-detailed-specification/) for timestamped bid and ask quotes. Convert the source's fixed UTC-05:00 timestamps to UTC. Keep [Dukascopy](https://www.dukascopy.com/api/data/get/historical-data-export) for spot checks. The bid is the quoted sell price, the ask is the quoted buy price, and their midpoint is the price used to build features. |
 | Trading costs | Use the observed spread, which is the difference between ask and bid. Retain quotes around the execution time as well as the signal cutoff. |
 | Overnight financing | Check [OANDA's historical funding rates](https://help.oanda.com/us/en/faqs/financing-costs-us.htm) for the separate long and short rates and applicable days. Use the documented short-term interest-rate differential and broker markup proxy if historical access or coverage is insufficient. Validate price quotes while funding coverage is investigated. |
 
@@ -330,7 +330,7 @@ Assumes roughly 8 to 10 focused hours per week. These are estimates, not commitm
 
 ## 14. Decisions needed before starting
 
-1. Confirm Dukascopy quote coverage and the financing source for EUR/USD and USD/JPY.
+1. Record validated HistData quote coverage and the financing source for EUR/USD and USD/JPY.
 2. Record the quote-age tolerance, missing-mark policy, next-session execution rule, and account currency.
 3. Fix development and locked test dates based on overlapping FX data coverage.
 4. Confirm the baseline lookback, rebalance schedule, risk target, leverage cap, and cost assumptions.
