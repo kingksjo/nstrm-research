@@ -1,6 +1,15 @@
 # nstrm-research
 
-Daily-bar systematic trading research pipeline (commodities first, FX second), following [systematic-trading-research-plan.md](systematic-trading-research-plan.md).
+Daily FX research on whether a machine-learning model improves a simple trend
+rule after trading and overnight financing costs. See the [FX-first research plan](systematic-trading-research-plan.md).
+
+## Current milestone
+
+Build a one-month EUR/USD and USD/JPY sample from Dukascopy bid and ask quotes.
+Sample daily signals at 5 p.m. New York and test next-session execution quotes
+at 8 a.m. London. Check overnight financing coverage and use the documented
+rate proxy if needed. The [research decisions](docs/decisions.md) also record
+the four additional pairs to validate before the ML stage.
 
 ## Stage 0 Quickstart
 
@@ -24,6 +33,27 @@ python -m src.toy_run --config config/toy.yaml
 ```powershell
 pytest
 ```
+
+## Existing EIA Energy Pilot
+
+The futures pilot provides real examples for testing missing prices and
+contract switches. The full commodity study is a later extension.
+
+Fetch the four nearest daily futures series for WTI crude oil, Henry Hub natural
+gas and NY Harbor heating oil, then build the 2000–2022 development datasets:
+
+```powershell
+python -m src.data.eia_energy --download
+```
+
+Reuse the snapshot path printed by the command with `--snapshot <path>` for an
+offline rerun. The raw HTML and checksum manifest are under `data/raw/eia/`.
+The command writes three Parquet files under `data/processed/eia_energy/` and
+the quality report at `reports/eia_energy.md`.
+
+The report lists data gaps, price checks and example rolls. The command writes
+diagnostic datasets and exits with code 1 when the pilot needs review. Check
+`pilot_quality` before using the Parquet files for strategy research.
 
 ## Documentation & Outputs
 

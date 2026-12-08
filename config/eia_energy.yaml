@@ -1,0 +1,61 @@
+dates:
+  start: "2000-01-01"
+  end: "2022-12-31"
+  locked_test_start: "2023-01-01"
+
+roll_sessions_before_expiry: 1
+stale_sessions: 5
+outlier_standard_deviations: 8
+
+markets:
+  CL:
+    name: WTI crude oil
+    unit: USD per barrel
+    multiplier: 1000
+    tick_size: 0.01
+    percentage_price_floor: 1.00
+    expiry_rule: wti
+    history_path: pet/hist/RCLC{rank}D.htm
+  NG:
+    name: Henry Hub natural gas
+    unit: USD per MMBtu
+    multiplier: 10000
+    tick_size: 0.001
+    percentage_price_floor: 0.10
+    expiry_rule: third_session_before_delivery
+    history_path: ng/hist/rngc{rank}d.htm
+  HO:
+    name: NY Harbor heating oil / ULSD
+    unit: USD per gallon
+    multiplier: 42000
+    tick_size: 0.0001
+    percentage_price_floor: 0.10
+    expiry_rule: last_session_before_delivery
+    history_path: pet/hist/EER_EPD2F_PE{rank}_Y35NY_DPGD.htm
+
+reference_prices:
+  - market: CL
+    date: "2020-04-20"
+    delivery_month: "2020-05"
+    price: -37.63
+    source: https://www.cftc.gov/PressRoom/PressReleases/8315-20
+  - market: CL
+    date: "2020-04-21"
+    delivery_month: "2020-05"
+    price: 10.01
+    source: https://www.cftc.gov/PressRoom/SpeechesTestimony/berkovitzstatement112320a
+  - market: NG
+    date: "2020-04-28"
+    delivery_month: "2020-05"
+    price: 1.794
+    source: https://www.eia.gov/naturalgas/weekly/archivenew_ngwu/2020/04_30/
+  - market: NG
+    date: "2020-04-29"
+    delivery_month: "2020-06"
+    price: 1.869
+    source: https://www.eia.gov/naturalgas/weekly/archivenew_ngwu/2020/04_30/
+  - market: HO
+    date: "2020-04-24"
+    delivery_month: "2020-05"
+    price: 0.647
+    source: https://www.connaissancedesenergies.org/sites/connaissancedesenergies.org/files/pdf-actualites/Weekly%20Petroleum%20Statuts%20Report%2C%20rapport%20de%20l%27EIA%20publi%C3%A9%20le%2029%20avril%202020..pdf#page=31

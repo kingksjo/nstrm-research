@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nstrm-research"
 version = "0.1.0"
-description = "Leakage-free daily-bar systematic trading research pipeline (commodities first, FX second)."
+description = "Daily FX research pipeline for comparing a trend baseline with machine learning."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

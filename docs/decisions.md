@@ -2,30 +2,63 @@
 
 Record choices here **before** looking at results (per [systematic-trading-research-plan.md](../systematic-trading-research-plan.md)).
 
-## Prerequisite Decisions (Section 14)
+## FX-first scope
 
-| Decision | Choice | Notes / Rationale | Status |
-| --- | --- | --- | --- |
-| 1. Futures or ETFs | *TBD* | Plan assumes futures | Open |
-| 2. Data vendor & budget | *TBD* | Needs per-contract history + 2nd contract for Stage 6 | Open |
-| 3. Universe (8–15 markets) | *TBD* | Starting candidates: CL, NG, HO, GC, SI, HG, ZC, ZS, ZW, SB, KC | Open |
-| 4. Risk target & leverage cap | *TBD* | Draft default: 10% annualized per-market target | Open |
-| 5. Placeholder cost assumptions | *TBD* | Pessimistic per-market spread/commission/slippage | Open |
-| 6. Locked test period dates | *TBD* | Draft default: `2023-01-01` onward (touched once at end of Stage 6) | Open |
-| 7. Deep learning framework | *TBD* | PyTorch or TensorFlow (not needed until Stage 6) | Open |
+- Run the first baseline and ML comparison on daily FX.
+- Start with EUR/USD and USD/JPY and a one-month ingestion sample.
+- Add GBP/USD, AUD/USD, USD/CAD and USD/CHF after the two-pair baseline works
+  end to end and before Stage 6. Rerun the frozen baseline and cost assumptions
+  on the expanded evaluation universe before fitting an ML model. The pairs
+  share USD exposure, so evaluate uncertainty by resampling dates across pairs
+  together.
+- Keep the EIA pilot as engineering test data. Revisit the full commodity
+  universe in Stage 7.
 
-## Stage 1 Data Rules
+## Decisions to record before the FX backtest
 
-- **Roll rule:** *TBD* (e.g., fixed days before expiry or open-interest crossover)
-- **Negative / near-zero prices (e.g., WTI April 2020):** *TBD*
-- **History start target:** `2000-01-01` (or earliest clean vendor coverage)
+| Decision | Current choice | Status |
+| --- | --- | --- |
+| Quote source and cutoff | Dukascopy bid and ask quotes. Use 5 p.m. New York time and retain UTC timestamps. | Pilot source selected. Verify the sample. |
+| Overnight financing | Check OANDA US long and short rates and applicable days. If access or date coverage is insufficient, use the rate-differential proxy below. | Recorded source order. Verify coverage before scoring. |
+| Development and locked test dates | Choose dates after verifying shared price and financing coverage. | Open. Record before reviewing strategy results. |
+| Execution and quote handling | Use the first valid quote within five minutes of 08:00 London time on the next London weekday. Friday's signal targets Monday. Use bid for sales and ask for buys. | Pilot rule selected before inspecting quotes. Validate spreads and coverage before freezing the baseline. Account currency is open. |
+| Baseline and risk | Candidate signal is the direction of the trailing 20-session midpoint move. | Confirm lookback, rebalance schedule, risk target, and leverage cap before scoring. |
+| FX cost assumptions | Use observed spreads and separately document slippage, commission, and signed financing. | Confirm the assumptions before scoring. |
+| ML target and folds | Initial candidate is the sign of the next five sessions' midpoint move. Use chronological training and test blocks. | Confirm label timestamps, horizon, and fold dates before training. |
+
+## Stage 1 quote and funding checks
+
+- Sample October 2024 by New York signal date. This covers the weeks before
+  and after London's autumn clock change. Use the last valid signal quote in
+  the five minutes through 17:00 New York. Store the signal and fill quote times
+  in UTC. If either window is empty, leave that quote missing and report the
+  date. A signal with either quote missing is ineligible for a fill.
+- Compare the London fill spread with the signal spread and with the first
+  quote in the 17:30–17:35 New York window. Compare the New York alternative
+  only Monday through Thursday when that evening session is scheduled. Report
+  gaps and matched median and 95th-percentile spreads in pips. Use the quotes
+  to verify the convention before freezing it, ahead of any return comparisons.
+- Check [OANDA US historical financing](https://www.oanda.com/us-en/trading/financing-fees/)
+  for date span, long and short rates and the number of charge days. Quotes can
+  be validated independently of funding availability.
+- If the history check fails, use daily short-term rates for both currencies
+  where available. Use the [BIS daily policy-rate series](https://data.bis.org/topics/CBPOL)
+  as a common fallback. Use rates effective and published by the rollover
+  cutoff, and record series definitions, effective dates and publication lags.
+  For a long pair use base rate minus quote rate, and reverse the differential
+  for a short pair. Subtract the same markup on either side. Start with a
+  provisional 1 percentage point per year, from OANDA US's published average
+  fee for these pairs, and test 0.5 and 2 percentage points. Multiply by
+  verified pair-specific charge days divided by 365. Label this as estimated
+  financing and compare with broker rates on any verified overlap.
 
 ## Stage 5 Pre-Registered ML Decision Rule
 
-*To be finalized and committed in git before training any ML model in Stage 6.*
+*Working rule. Finalize confidence level, block length, consistency thresholds, and the holdout criterion in git before training in Stage 6.*
 
-Adopt an ML variant only if all hold:
-1. Paired bootstrap CI for net Sharpe improvement over baseline excludes zero.
-2. Positive improvement in most test years and most markets (not driven by one outlier).
-3. Survives 2x cost assumptions.
-4. Holds on the locked test period, evaluated once.
+Adopt an ML variant only if all four conditions hold.
+
+1. The paired block-bootstrap confidence interval for the candidate's net Sharpe minus the baseline's lies entirely above zero.
+2. The improvement is positive across most test years and pairs and withstands a check for dependence on a single pair or year.
+3. The improvement survives doubled execution costs under the documented financing assumptions.
+4. The chosen variant meets the published requirement on the locked test period, evaluated once alongside the frozen baseline.

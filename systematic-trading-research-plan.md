@@ -1,12 +1,12 @@
-# Systematic Trading Research Plan: Commodities First, FX Second
+# FX-First Systematic Trading Research Plan
 
-*Draft v1 · November 17, 2026 · For research and education only, not financial advice*
+*Draft v3 · December 8, 2026 · Research and education*
 
 ## 1. Purpose, scope and principles
 
-**Goal.** Build a reusable, leakage-free research pipeline for daily-bar systematic strategies. Start with a trend-following baseline on liquid commodity futures, test whether an ML layer adds value after costs, then extend the same pipeline to FX.
+**Goal.** Build a reproducible daily FX research pipeline. Start with a simple trend rule on EUR/USD and USD/JPY, then test whether machine learning improves the rule's results after trading and overnight financing costs. Commodity futures are a later extension.
 
-**Primary deliverable.** The framework, plus an honest answer to one question: does an ML layer beat a simple baseline, net of costs, across markets and regimes? A profitable strategy is a possible by-product, not the target.
+**Primary deliverable.** A backtester, a reproducible baseline, and a report on whether ML improved results on later, unseen dates. A baseline is the fixed rule the model has to beat. The first deliverable is a verified one-month FX sample for both pairs and a short coverage report.
 
 **Non-goals.** Intraday or high-frequency work, live execution, discretionary overlays, and any claim of profitability.
 
@@ -31,15 +31,15 @@
 | ID | Stage | Depends on | Output | Gate to proceed |
 | --- | --- | --- | --- | --- |
 | S0 | Environment and repo | none | Repo, pinned environment, config system | One command reproduces a toy run |
-| S1 | Data | S0 | Clean continuous series and contract metadata | All validation checks pass |
+| S1 | FX data | S0 | Two-pair sample, then versioned quotes, financing inputs and a coverage report | Sample and full-history coverage checks pass for their intended uses |
 | S2 | Backtest harness | S0 (can start before S1 using synthetic data) | Engine, cost model, metrics | Test suite green |
 | S3 | Baseline strategy | S1, S2 | Frozen baseline report | Results reproducible and tagged in git |
 | S4 | Benchmarks | S1, S2 (compared against S3) | Benchmark and null-distribution report | Baseline placed against benchmarks |
 | S5 | Evaluation protocol | S2, S3, S4 | Walk-forward, bootstrap, trial log | Protocol dry-run on baseline works |
-| S6 | ML layer | S1 (term-structure data), S5 | Model comparison and verdict | Pre-registered decision rule applied |
-| S7 | FX extension | S2, S5, patterns from S1 | FX data, carry signal, currency exposure view | FX baseline passes the same tests |
+| S6 | FX ML comparison | S1, S5 | Out-of-sample comparison against the FX baseline and verdict | Expanded FX coverage and a frozen baseline on the same pairs, followed by the pre-registered decision rule |
+| S7 | Commodity futures extension | S2, S5 | Individual-expiry data and a commodity baseline | Commodity data and backtest checks pass |
 
-**Critical path:** S0 → S1 → S3 → S5 → S6. S2 runs in parallel with S1. S4 can overlap with S3 once both have the harness. S7 can start data work early because FX data sourcing has long lead time, but it should not enter the modelling phase until S5 is done.
+Start S1 with the two-pair sample and build S2 in parallel on synthetic data. S3 and S4 use the validated FX history and the tested engine. S5 runs the evaluation on the baseline before S6 starts model training.
 
 ## 3. Stage 0: Environment and project setup
 
@@ -58,9 +58,9 @@ nstrm-research/
   config/            # YAML: universe, costs, windows, dates
   data/
     raw/             # vendor files, never modified
-    processed/       # parquet: continuous series, metadata
+    processed/       # parquet: market observations, metadata
   src/
-    data/            # ingest, roll, adjust, validate
+    data/            # ingest, align, validate
     signals/         # trend, breakout, carry, features
     engine/          # sizing, costs, portfolio, metrics
     evaluation/      # walk-forward, bootstrap, trial log
@@ -80,69 +80,41 @@ nstrm-research/
 
 **Gate.** A fresh clone plus one command reproduces the toy run and writes a trial-log row.
 
-## 4. Stage 1: Data
+## 4. Stage 1: FX data
 
-**Purpose.** Produce trustworthy continuous return series. This is the highest-risk stage; errors here silently corrupt everything downstream.
+**First milestone.** Download one historical month of EUR/USD and USD/JPY and produce daily observations and a short coverage report. Use the sample to test ingestion and quote alignment. Select the development and final test dates from the verified coverage before inspecting strategy results.
 
-**4.1 Decisions to make first**
-
-- **Futures or ETFs.** Futures give cleaner research and short selling; ETFs are easier to trade but embed their own roll costs. This plan assumes futures. If you choose ETFs, S1 shrinks (no roll logic) but costs and tracking need separate treatment.
-- **Vendor.** Free sources (for example Yahoo continuous tickers) are unadjusted and suitable only for throwaway prototypes. For conclusions, use a source that provides per-contract history or properly adjusted series (Norgate, Databento and similar). Verify current coverage and pricing yourself before committing.
-- **History length.** Aim for 2000 onward so the sample includes 2008, the 2014-2016 oil collapse, 2020 and 2022.
-
-**4.2 Starting universe (adjust to data availability)**
-
-| Sector | Markets |
+| Input | Pilot source and use |
 | --- | --- |
-| Energy | Crude oil (CL), natural gas (NG), heating oil (HO) |
-| Metals | Gold (GC), silver (SI), copper (HG) |
-| Grains | Corn (ZC), soybeans (ZS), wheat (ZW) |
-| Softs | Sugar (SB), coffee (KC) |
+| Price quotes | Use [Dukascopy's historical export](https://www.dukascopy.com/api/data/get/historical-data-export) for timestamped bid and ask quotes. The bid is the quoted sell price, the ask is the quoted buy price, and their midpoint is the price used to build features. |
+| Trading costs | Use the observed spread, which is the difference between ask and bid. Retain quotes around the execution time as well as the signal cutoff. |
+| Overnight financing | Check [OANDA's historical funding rates](https://help.oanda.com/us/en/faqs/financing-costs-us.htm) for the separate long and short rates and applicable days. Use the documented short-term interest-rate differential and broker markup proxy if historical access or coverage is insufficient. Validate price quotes while funding coverage is investigated. |
 
-**4.3 Continuous series construction**
+**Build and validate the sample**
 
-1. Store raw per-contract daily settlements if the vendor provides them. Do not rely only on a vendor-built continuous series you cannot inspect.
-2. Define a roll rule in config (for example, roll a fixed number of days before expiry, or when the next contract overtakes the current one in open interest). Use the same rule for all markets of a sector unless there is a reason not to.
-3. Compute returns contract by contract: each day’s return uses the price change of the contract actually held, so roll days show no artificial jump. Chain these returns into a return series. Build a back-adjusted price level from them only for plotting and for level-based signals.
-4. Decide and document how to treat negative or near-zero prices (WTI in April 2020 is the famous case). Percentage returns are undefined there, so either exclude the window with a note, or use price changes scaled by a stable reference price for those days.
-5. Keep a second data series (the next contract along the curve) for term-structure features needed in Stage 6.
+1. Take the last valid quote in the five minutes through **5 p.m. New York time** using `America/New_York` so the cutoff follows daylight saving time. Keep the quote timestamp in UTC and the session date. Leave the signal quote missing if the window is empty.
+2. Sample the first valid quote in the five minutes from **8 a.m. London time** on the next London weekday, using `Europe/London`. Report gaps and matched spreads at the cutoff, London open and the **5:30 p.m. New York** comparison window. Check timestamp ordering, duplicate rows, nonpositive prices, crossed quotes and large price moves. Spot-check dates against a second source where available.
+3. Align financing by pair, date, and position direction. Verify how many days each charge covers around weekends and holidays. Document any fallback estimates and sensitivity before scoring performance. See [the quote and funding choices](docs/decisions.md#stage-1-quote-and-funding-checks).
+4. Keep original downloads with source URLs, retrieval dates, and checksums. Write versioned Parquet by pair with timestamps, quote fields, and pair metadata. Record the data version for each experiment.
 
-**4.4 Metadata per market**
-
-Contract multiplier, tick size, currency, trading calendar, approximate margin, expiry and roll rules, and a liquidity note. Store this in one metadata table keyed by symbol.
-
-**4.5 Validation checks (automated)**
-
-- No duplicate dates; no unexplained gaps beyond exchange holidays.
-- Return outliers (for example beyond 8 standard deviations) listed and manually inspected.
-- No jump on roll days in the continuous return series.
-- Stale-price detector for long runs of zero returns.
-- Spot-check a sample of dates against a second source.
-
-**4.6 Storage**
-
-Raw files are immutable. Processed series go to parquet, one file per symbol, with a data version hash recorded in every trial-log row.
-
-**Deliverables.** Processed return and price parquet files, metadata table, and a data quality report.
-
-**Gate.** All validation checks pass or each exception is documented and justified.
+**Gate.** The one-month sample demonstrates correct timestamps, spreads, and gap handling. Before freezing the FX baseline, validate a longer common development window and usable financing coverage for both pairs. Record the locked test boundary and enforce it in the data loader.
 
 ## 5. Stage 2: Backtest harness
 
 **Purpose.** A small, transparent, vectorized engine whose correctness you can fully reason about. Backtrader is deliberately skipped: multi-asset volatility-targeted portfolios are simpler and faster in pandas, and building it yourself exposes every assumption.
 
-**Timing convention (the most important rule).** A signal computed from data up to and including the close of day t sets the position held over day t+1. This single shift prevents most lookahead bugs.
+**Timing convention.** A signal uses quotes available by the cutoff on day t. Execute using the validated next-session rule. The pilot targets the first valid quote from 8:00 to 8:05 a.m. London time on the next London weekday. Store the signal and execution times so a signal cannot trade at the quote that produced it.
 
 **Core loop (per market, then aggregated)**
 
 ```
 for each market m:
-    ret[m,t]   = continuous return of m on day t
-    vol[m,t]   = EWMA std of ret using data up to and including t
-    fcst[m,t]  = clip(signal(data up to t) / scale, -cap, +cap)
-    pos[m,t+1] = fcst[m,t] * (target_vol / vol[m,t]) / n_markets * IDM
-    pnl[m,t+1] = pos[m,t+1] * ret[m,t+1] - cost(abs(pos[m,t+1] - pos[m,t]))
-portfolio_pnl = sum over markets, subject to a leverage cap
+    estimate volatility from midpoint returns known by the signal cutoff
+    size and cap the target using the forecast and trailing volatility
+    execute changes at the configured later quote using bid or ask
+    mark P&L on the position actually held between execution events
+    subtract commissions and slippage, then add signed overnight financing
+portfolio_pnl = sum in the account currency, with leverage capped before execution
 ```
 
 IDM is an optional diversification multiplier that scales up the portfolio because markets are not perfectly correlated; if used, estimate it only from past data and cap it.
@@ -151,10 +123,10 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 
 1. **Volatility estimator.** EWMA of daily returns (for example a span near 60 days), floored to avoid exploding positions in quiet periods.
 2. **Sizing.** Per-market risk target (for example 10 percent annualized) divided by estimated volatility; equal risk across markets as the default.
-3. **Cost model.** Spread, commission and slippage charged on turnover. Start with a deliberately pessimistic placeholder per market and calibrate later from vendor or broker data. Every report shows results at 0x, 1x, 2x and 3x costs.
-4. **Portfolio aggregation.** Sum per-market P&L, apply a leverage cap, and track gross and net exposure by sector.
+3. **Cost model.** Buying at the ask and selling at the bid already includes the spread. Add any commission and slippage, and accrue financing as a signed cash flow for positions held through the cutoff. Report sensitivity at 0x, 1x, 2x and 3x execution costs and show financing assumptions separately.
+4. **Portfolio aggregation.** Convert P&L into the chosen account currency using rates available at the mark. Apply a leverage cap before execution. Track exposures by currency as well as by pair, since both pilot pairs involve USD.
 5. **Metrics module.** Annualized return, volatility, Sharpe, max drawdown, Calmar, turnover, average holding period, skew, hit rate, by-year and by-market breakdowns.
-6. **Interfaces.** A strategy is any function mapping history to a forecast matrix. Baselines, benchmarks and ML models all plug into the same interface.
+6. **Interfaces and missing data.** Baselines, benchmarks and ML models use the same forecast and execution interface. A missing eligible quote prevents a fill. A missing mark on an open position flags incomplete P&L for review. The existing energy pilot supplies extra fixtures for missing prices and negative futures prices.
 
 **Deliverables.** Engine package, metrics module, and the test suite from Appendix B.
 
@@ -162,21 +134,17 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 
 ## 6. Stage 3: Baseline strategy
 
-**Purpose.** An honest, minimally tuned trend-following system that every later idea must beat.
+**Purpose.** Establish a simple FX trend rule that we can audit trade by trade and use as a comparison for ML.
 
-**Signals (parameters fixed in advance, from the trend-following literature, before looking at your data)**
-
-- **MA crossover ensemble:** fast/slow pairs such as 16/64, 32/128 and 64/256, each producing a forecast from the normalized difference of moving averages.
-- **Donchian breakout:** position based on where today’s price sits within its trailing N-day high/low range, for a few lookbacks.
-- Both are long and short, scaled and capped as in the engine.
+**Initial candidate.** Use the direction of the previous 20 trading days' midpoint price change. A positive change takes a long position in the pair, a negative change takes a short position, and zero stays flat. Confirm the lookback and rebalance schedule before reviewing performance. Apply the engine's sizing and costs, and walk through representative trades by hand before freezing the results.
 
 **Turnover control.** Add a position buffer (do not trade unless the target differs from the current position by more than a threshold). Test its effect on net results only after the plain version is frozen.
 
-**Development and locked periods.** Reserve the final period (for example 2023 onward) as a locked test that nothing touches until Stage 6 concludes. All design work happens on the earlier data.
+**Development and locked periods.** Choose the FX cutoffs after checking common price and financing coverage and before reviewing strategy performance. Run baseline development and benchmarking on the earlier window. Evaluate the chosen baseline and ML variant on the locked period together once at the end of Stage 6.
 
 **Report contents**
 
-- Headline metrics, net of costs, plus cost sensitivity at 0x to 3x.
+- Headline metrics after costs, with execution-cost sensitivity at 0x to 3x and financing shown separately.
 - By-year table and by-market contribution.
 - Equity curve and drawdown plot.
 - Correlation of baseline returns with each benchmark from Stage 4.
@@ -189,10 +157,10 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 
 **Purpose.** Know what luck and passive exposure look like in your own harness before judging anything.
 
-1. **Long-only per market** and an equal-weight basket, both raw and volatility-targeted.
+1. **Flat and constant-position references.** Compare with holding cash, holding each pair long, and holding an equal-weight basket. Report the basket's currency-level exposures.
 2. **Persistence forecast.** For any model that predicts a series, the naive forecast is that tomorrow equals today. For return forecasts, the naive forecast is zero.
 3. **Random-signal null distribution.** Run a large number of random or shuffled-signal strategies through the harness to see the distribution of Sharpe ratios produced by luck. Place the baseline within it.
-4. **Replication of the source article’s setup.** Run a single-market MA cross, with and without a simple smoothing filter, inside your harness, to see how the original idea fares under honest accounting.
+4. **Simple alternative trend rule.** If included, specify a fixed moving-average crossover in advance and log it as a separate trial.
 
 **Deliverable.** A benchmark report with every comparison drawn on one set of axes.
 
@@ -204,7 +172,7 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 
 **Walk-forward specification**
 
-- Expanding window: first training window of roughly eight years, then test in one-year blocks, retraining at each step.
+- Use an expanding training window and forward test blocks, retraining after each block. Start from the draft of roughly eight training years and one-year test blocks, then fix feasible windows based on verified coverage before fitting.
 - **Embargo:** drop training samples whose label horizon overlaps the test block, with a gap at least as long as the label horizon.
 - Hyperparameter tuning happens only inside the training window, using time-ordered validation (never shuffled cross-validation).
 - The locked test period is excluded from every step above.
@@ -212,7 +180,7 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 **Statistical machinery**
 
 - **Block bootstrap** (stationary or fixed blocks of about 20 to 60 days) on daily returns to get confidence intervals for Sharpe.
-- **Paired bootstrap** on the daily return difference between a candidate and the baseline, to get a confidence interval for the improvement.
+- **Paired block bootstrap.** Resample the same date blocks for the candidate and baseline, then recompute their net Sharpe difference in each resample. This gives a confidence interval for improvement while preserving the pairing.
 - **Deflated Sharpe ratio** (Bailey and López de Prado) or a comparable correction using the number of trials in the trial log.
 - **Regime and subsample slicing:** by year, by market, by volatility regime, and by high and low cost assumptions.
 
@@ -224,21 +192,19 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 
 ## 9. Stage 6: ML layer
 
+**Evaluation universe.** After the baseline runs end to end on EUR/USD and USD/JPY, validate GBP/USD, AUD/USD, USD/CAD and USD/CHF against the same price, execution and financing checks. Freeze the common evaluation window and rerun the baseline on this universe before training. Bootstrap the same date blocks jointly across pairs to retain shared USD effects.
+
 **Purpose.** Test, under the fixed protocol, whether ML adds value over the baseline.
 
-**6.1 Problem formulation.** Do not predict the next value of a moving average, which is mostly yesterday’s value. Two candidate formulations:
-
-- **Forecasting:** predict the forward return over h days (for example 5, 10, 20), divided by trailing volatility, as a regression target or its sign as a classification target.
-- **Meta-labeling:** keep the baseline’s direction and have the model estimate whether the trade is likely to pay off, then use that to size or skip positions.
+**6.1 Problem formulation.** Start with a regularized logistic model. Each row represents one pair and signal date. An initial label candidate is whether the midpoint rises over the next five trading sessions. Confirm the horizon, label timestamps, and conversion from predicted probability to a position before training. Score the resulting trades with the same timing, sizing, and cost rules as the baseline.
 
 **6.2 Features (all computed from data up to day t)**
 
 - Multi-horizon volatility-scaled returns (1, 5, 20, 60, 120, 250 days).
 - Distance from moving averages, in volatility units.
 - Realized volatility and volatility ratios across horizons.
-- Term-structure slope from the second contract (the Stage 1 dependency).
-- Seasonality (month and day-of-year encodings), particularly for agriculture and energy.
-- Cross-sectional momentum rank within the universe.
+- Interest-rate differentials or forward points as optional features after verifying when each observation was available.
+- Cross-sectional momentum ranks if the FX universe expands beyond the pilot pairs.
 
 **6.3 Model ladder (stop climbing when a rung adds nothing)**
 
@@ -247,7 +213,7 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 3. Small feed-forward network.
 4. LSTM or GRU on sequences of volatility-scaled returns, kept small, with early stopping on a time-ordered validation set and multiple seeds. The sequence model comes last and only if simpler models show signal.
 
-**6.4 Training procedure.** Per walk-forward fold: fit on the training window, tune on a time-ordered validation tail, predict the test block, store out-of-sample predictions only. Pool markets in one model or train per sector; compare both.
+**6.4 Training procedure.** For each fold, fit on the training window, tune on a time-ordered validation tail, predict the test block, and store the out-of-sample predictions. If comparing pooled and pair-specific models, log each variant as a trial.
 
 **6.5 Predictions to positions.** Map model output to a forecast with a clipped, smooth function, then pass it through the same sizing, costs and leverage cap as the baseline. Smooth the signal to avoid turnover-driven cost destruction.
 
@@ -259,38 +225,40 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 
 **6.7 Pre-registered decision rule.** Adopt an ML variant only if all of the following hold:
 
-1. The paired bootstrap confidence interval for net Sharpe improvement over the baseline excludes zero.
+1. The paired bootstrap confidence interval for the candidate's net Sharpe minus the baseline's net Sharpe lies entirely above zero.
 2. The improvement is positive in most test years and most markets, and is not driven by a single market or year.
-3. It survives doubled costs.
-4. It holds on the locked test period, evaluated once.
+3. It survives doubled execution costs under the documented financing assumptions.
+4. It meets the pre-registered holdout criterion in a single evaluation against the frozen baseline.
 
 If not, the conclusion is that no edge from the ML layer was demonstrated, which is a valid and useful finding.
 
 **Gate.** Verdict written up from the decision rule, with the trial count disclosed.
 
-## 10. Stage 7: FX extension
+## 10. Stage 7: Commodity futures extension
 
-**Purpose.** Reuse the harness and protocol on currencies, adding what FX specifically needs.
+**Purpose.** Reuse the engine and evaluation protocol for the original commodity study after the FX work. The existing free EIA pilot covers WTI crude, Henry Hub natural gas, and heating oil. Its data gaps and inferred delivery months are documented in the [findings log](docs/findings.md#eia-energy-pilot). Use its datasets for engineering checks and retain the original findings.
 
-**What changes**
+| Sector | Proposed markets |
+| --- | --- |
+| Energy | Crude oil (CL), natural gas (NG), heating oil (HO) |
+| Metals | Gold (GC), silver (SI), copper (HG) |
+| Grains | Corn (ZC), soybeans (ZS), Chicago wheat (ZW) |
+| Softs | Sugar (SB), coffee (KC) |
 
-- **Carry replaces roll yield.** Add interest-rate differentials (or forward points) to returns and test carry as a signal alongside trend. Price-only FX backtests misstate returns.
-- **Data.** There is no central exchange. Decide the daily cutoff (often 5pm New York), whether to use bid, ask or mid, and model spreads that widen around rollover, news and thin sessions.
-- **Exposure view.** Decompose pair positions into currency-level exposures and measure effective diversification, since many pairs are mostly a view on the dollar.
-- **Tail events.** Include policy gaps and peg breaks (the 2015 Swiss franc move) in the drawdown analysis; stop-losses do not protect against gaps.
-- **Features.** Rate differentials, inflation and growth surprises, risk sentiment and positioning replace commodity inventories and seasonality.
+1. Source daily settlements keyed by individual expiry for the full universe, targeting January 2000 onward. Check coverage for the next eligible contract, exchange calendars, contract multipliers, tick sizes, first-notice dates, and expiry dates.
+2. Configure a reproducible roll rule. Measure P&L using the change in the contract actually held, and charge for closing the old expiry and opening the incoming one. Retain the next eligible contract's settlement for potential features.
+3. Review missing and stale prices, check for artificial roll jumps, and verify sample prices and rolls against a second source. Document how the engine handles negative or near-zero prices, including April 2020 WTI.
+4. Freeze a commodity trend baseline and compare it with the corresponding benchmarks through the same engine and evaluation protocol. Candidate signals include a fixed moving-average crossover or breakout.
 
-**Out of scope here.** Intraday FX needs tick data and fill modelling and is a separate project.
-
-**Gate.** The FX baseline passes the same Appendix B tests and the same reporting standard before any FX ML work starts.
+**Gate.** Validate the individual-expiry histories and reproduce the commodity baseline before drawing commodity strategy conclusions.
 
 ## 11. Dependency register
 
 | Dependency | Type | Needed by | Risk | Mitigation |
 | --- | --- | --- | --- | --- |
-| Per-contract futures history | External data | S1 onward | Cost, gaps, licence limits | Start with a short paid trial on a few markets; keep raw files immutable |
-| Second-contract (term structure) data | External data | S6 | Not included in cheaper tiers | Check coverage during vendor selection, not later |
-| Interest rate or forward-points data | External data | S7 | Hard to source for long history | Begin sourcing during S3 |
+| Timestamped FX bid and ask quotes | External data | S1 onward | Stale quotes, coverage gaps, provider-specific spreads | Start with a one-month sample and verify common coverage before backfilling |
+| Historical FX financing rates | External data | S1 onward | Incomplete history or broker-specific terms | Verify long and short coverage, applicable dates, and cost assumptions |
+| Individual-expiry futures prices and next contract | External data | S7 | Cost, gaps, licence limits | Validate a vendor sample before committing to the full backfill |
 | Python scientific stack and DL framework | Software | S0 onward | Version drift | Lock file, pinned environment |
 | Compute for walk-forward ML | Hardware | S6 | Many folds times many models | Start with linear and tree models; use a free or low-cost GPU only for sequence models |
 | Pre-registered decision rule | Process | S6 | Temptation to adjust after seeing results | Commit before training; tag in git |
@@ -304,13 +272,13 @@ Each stage needs a small, separate set of tools, so install them stage by stage 
 | Stage | Tools and packages | Used for |
 | --- | --- | --- |
 | S0 | Python 3.11+, git, a virtual environment tool (venv, conda or uv), pytest, pyyaml, ruff and pre-commit (optional), DVC or MLflow (optional) | Reproducible environment, config, tests, trial log |
-| S1 | pandas, numpy, pyarrow, a vendor SDK or file importer, exchange calendars (pandas-market-calendars or exchange-calendars), pandera (optional) | Ingest, roll and adjust, parquet storage, calendar and schema checks |
+| S1 | pandas, numpy, pyarrow, a quote file importer, time-zone data | Ingest, align New York trading dates, validate quotes, and write Parquet |
 | S2 | numpy, pandas, scipy, matplotlib, numba (optional), hypothesis (optional) | Vectorized engine, metrics, plots, speed, property-based tests |
 | S3 | S2 packages plus statsmodels (optional) and jupyterlab | Baseline signals, volatility estimates, exploratory notebooks |
 | S4 | numpy, scipy, joblib | Benchmarks and parallel null-distribution simulations |
 | S5 | arch (block and stationary bootstrap), scipy.stats, joblib, SQLite or MLflow | Bootstrap intervals, deflated Sharpe, trial log |
 | S6 | scikit-learn, lightgbm, PyTorch or TensorFlow with Keras, optuna, shap (optional) | Model ladder, tuning, feature importance |
-| S7 | FX vendor or broker client, fredapi or pandas-datareader | FX history, interest rate differentials for carry |
+| S7 | Futures vendor SDK or file importer, historical exchange calendars | Import individual expiries and validate roll dates |
 
 Implement the deflated Sharpe ratio yourself from the paper's formula; it is a short function on top of scipy.stats.
 
@@ -341,48 +309,44 @@ Assumes roughly 8 to 10 focused hours per week. These are estimates, not commitm
 
 | Stage | Estimate | Notes |
 | --- | --- | --- |
-| S0 Setup | 1 week | Start immediately |
-| S1 Data | 2 to 3 weeks | Vendor choice and roll logic dominate |
+| S0 Setup | Complete | Synthetic toy run is available |
+| S1 FX data | Estimate after the one-month sample | Financing coverage determines the usable history |
 | S2 Harness | 2 weeks | Overlaps S1 using synthetic data |
 | S3 Baseline | 1 to 2 weeks | Keep parameters fixed |
 | S4 Benchmarks | 1 week | Overlaps S3 |
 | S5 Protocol | 2 weeks | Includes bootstrap and trial log |
 | S6 ML | 4 to 6 weeks | Model ladder, ablations, write-up |
-| S7 FX | 3 to 4 weeks | Data sourcing can start earlier |
-
-**Rough total:** 16 to 22 weeks, with a useful stopping point after S3 and another after S5.
+| S7 Commodity extension | Deferred | Estimate after the FX study and vendor sample |
 
 ## 13. Risks and failure modes
 
-- **Silent data errors** from bad rolls or adjustments. Mitigation: validation checks and a second-source spot check.
-- **Lookahead leakage** through scalers, labels or features. Mitigation: the one-bar shift rule, leak canary, and train-only fitting.
+- **Silent data errors** from the wrong daily cutoff, stale quotes, or missing marks. Check time zones, audit quote timestamps, and spot-check against a second source.
+- **Lookahead leakage** through features, labels or execution. Test signal and fill times, use a leak canary, and fit transforms on training data only.
 - **Overfitting by repetition.** Mitigation: trial log, deflated Sharpe, locked test.
-- **Cost underestimation.** Mitigation: pessimistic placeholders and a 0x to 3x sensitivity table.
+- **Cost underestimation.** Use observed spreads, document financing and other charges, and stress-test execution costs.
 - **Regime dependence.** Mitigation: year-by-year and regime-sliced reporting; do not average it away.
 - **Scope creep.** Mitigation: the stage gates; add features only after the previous gate is cleared.
 - **Reading a null result as failure.** A clean demonstration that ML adds nothing over a good baseline is a legitimate outcome.
 
 ## 14. Decisions needed before starting
 
-1. Futures or ETFs.
-2. Data vendor and budget.
-3. Final universe of 8 to 15 markets.
-4. Risk target and leverage cap.
-5. Placeholder cost assumptions per market.
-6. Locked test period dates.
-7. Deep learning framework (PyTorch or TensorFlow).
+1. Confirm Dukascopy quote coverage and the financing source for EUR/USD and USD/JPY.
+2. Record the quote-age tolerance, missing-mark policy, next-session execution rule, and account currency.
+3. Fix development and locked test dates based on overlapping FX data coverage.
+4. Confirm the baseline lookback, rebalance schedule, risk target, leverage cap, and cost assumptions.
+5. Before training, commit the prediction target, fold boundaries, and numerical acceptance criteria in the [decisions log](docs/decisions.md).
 
 ## Appendix A: Standard report checklist
 
 - Net Sharpe, annualized return and volatility, max drawdown, Calmar, turnover, average holding period.
-- Results at 0x, 1x, 2x and 3x costs.
-- By-year and by-market tables; equity and drawdown plots.
+- Results at 0x, 1x, 2x and 3x execution costs, with overnight financing shown separately.
+- By-year and by-pair results, currency exposures, equity curves, and drawdown plots.
 - Bootstrap confidence intervals; paired comparison versus baseline.
 - Number of trials run, and the data version and commit hash.
 
 ## Appendix B: Harness tests and leak canaries
 
-1. **Constant long.** Output equals buy and hold within numerical tolerance.
+1. **Constant long.** With fixed position size and costs disabled, output equals independently calculated buy and hold within numerical tolerance.
 2. **Zero cost, zero signal.** P&L is exactly zero.
 3. **Leak canary.** Feed the strategy a feature equal to the next day’s return. The harness must show an absurdly high Sharpe; if it does not, the timing logic is broken.
 4. **Shifted-signal check.** Delaying every signal by an extra day should degrade a trend strategy modestly, not catastrophically; a collapse suggests hidden leakage.
@@ -390,3 +354,5 @@ Assumes roughly 8 to 10 focused hours per week. These are estimates, not commitm
 6. **Volatility targeting.** Realized portfolio volatility should land near target over long windows.
 7. **Scaler and label audit.** Assert in code that every fitted transform uses only training-window data and that no label overlaps the test block after the embargo.
 8. **Determinism.** The same config, data version and seed produce identical results.
+9. **FX execution and financing.** On a known price path, verify that the fill follows the signal, buying uses the ask, selling uses the bid, and signed financing matches the applicable number of days.
+10. **Missing quotes and session alignment.** Verify that missing quotes block fills and missing marks flag incomplete P&L. Verify that the 5 p.m. New York cutoff maps correctly on both sides of a daylight-saving change.
