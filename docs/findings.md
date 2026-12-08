@@ -93,9 +93,38 @@ Stage-by-stage observations and verdicts.
   with evaluation protocol and ML work.
 
 ## Stage 3 — Baseline Strategy
-- **Status:** Not started
-- **Frozen git tag:** *TBD*
-- **Takeaways:** *TBD*
+
+- **Frozen baseline** The reference is `fx-baseline-stage3-v1`. The signal and
+  settings were committed before scoring in `83e95e83735e`. The first score
+  used a clean checkout and the locked August 2023 through December 2024
+  development data. The 2025 holdout stays reserved for the final comparison.
+- **Development score** The two-pair portfolio returned **5.20%** after modeled
+  costs, with 3.51% annualized return, 7.37% annualized volatility, 0.468 Sharpe
+  and a 5.34% maximum observed drawdown. The USD 100,000 account ended at
+  USD 105,204.17. EUR/USD contributed 1.63 percentage points and USD/JPY 3.57.
+  The portfolio had 598 fills, six missing marks and 359 adjacent observed
+  daily returns across 371 weekdays, including warm-up.
+- **Cost and timing checks** The return was 5.47% with zero execution costs,
+  4.94% at double and 4.68% at triple execution costs, with financing enabled
+  throughout. Under markups of 0.5 and 2 percentage points, the return was
+  6.08% and 3.47%. The extra-day signal delay returned 7.50% with a deeper
+  7.68% drawdown. The frozen rule remains the original timing.
+- **Trade audit** On October 24, 2023, EUR/USD's midpoint was 1.059185 versus
+  1.05702 at the 20-session comparison. The first long fill bought 70,554.09
+  EUR at the next London ask of 1.06012. USD/JPY's midpoint was 149.8945 versus
+  149.041, and the first long fill bought 86,962.33 USD at 149.859.
+  Both fills used the next session and the recorded 0.2 bp slippage rule.
+  Independently reconstructed all forecast endpoints and reconciled price
+  P&L, spread, slippage and financing to final equity in all seven scenarios.
+- **Reproducibility** Primary run `20261208T124408-59520d98`, configuration
+  `abe48cc16e45`, development data `e754836581cd`. Replay
+  `20261208T124448-4d4e51fb` matched every scenario metric and ledger fingerprint.
+  Both attempts logged all seven starts and completions in
+  `experiments/fx_trials.sqlite3`. The primary report and manifest are in
+  `reports/fx_stage3/20261208T124408-59520d98/`. The primary manifest SHA-256
+  is `66ccf5541c8aa501983f239fcb729ff76bca4f9190cedf7fa685eaf7848c6507`.
+- **Next** Use the frozen result for the passive and random-signal benchmark
+  comparisons in Stage 4. Uncertainty estimates follow in Stage 5.
 
 ## Stage 4 — Benchmarks & Null Models
 - **Status:** Not started
