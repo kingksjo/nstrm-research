@@ -1,0 +1,31 @@
+experiment: fx_evaluation_v1
+baseline_config: config/fx_stage3.yaml
+baseline_config_hash: abe48cc16e45
+stage3_run: reports/fx_stage3/20261208T124408-59520d98
+stage3_manifest_sha256: 66ccf5541c8aa501983f239fcb729ff76bca4f9190cedf7fa685eaf7848c6507
+stage4_run: reports/fx_stage4/20261208T132933-dfbd8dd5
+stage4_manifest_sha256: 5184858ca026ee658bbac9bc0360cedbbfbe5892fac4c0ce384899dc7969cc51
+matched_returns_sha256: 1f69e673fa54f65a47207ccb8c5b2a01525c6e3ec7ed013ac0c12426021662f8
+stage3_ledgers:
+  baseline/pair_ledger.parquet: c7778799d511a3e4b0d2ec85c81c6588c76e769b2602e65f34e8a1c158538d9a
+  execution_0x/portfolio_ledger.parquet: 2318c6f66de23f1cf9e09af474ba7fb847b8b7c7b0479590c61107c58af70c12
+  execution_2x/portfolio_ledger.parquet: 8c91eac90a13598b9f81a665c85fd0d632e35b9f468cc3925cf2d8e3952ac499
+  execution_3x/portfolio_ledger.parquet: 2f8e5e56176aaa69b1a557061f72d8a10997ddef29931762063946660e75d9ba
+  funding_markup_0.50%/portfolio_ledger.parquet: 6dcbad43b4fcff6cb2f589b8dbd1859b4057a60ca5b6000f3248b7f040abd18e
+  funding_markup_2.00%/portfolio_ledger.parquet: c6ae7f0742834382a005d1b622312008fd21a41fe67f745d47505d4f1b4449f0
+test_blocks:
+  - ["2024-04-01", "2024-06-30"]
+  - ["2024-07-01", "2024-09-30"]
+  - ["2024-10-01", "2024-12-31"]
+label_horizon_sessions: 5
+bootstrap:
+  seed: 50521
+  draws: 10000
+  block_sessions: [20, 40, 60]
+  confidence: 0.95
+adoption:
+  max_candidate_trials: 8
+  min_forward_sharpe_lift: 0.10
+  min_positive_forward_blocks: 2
+  min_positive_pairs: 4
+  min_holdout_sharpe_lift: 0.10

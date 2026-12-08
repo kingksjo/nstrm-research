@@ -140,11 +140,49 @@ Record choices here **before** looking at results (per [systematic-trading-resea
 
 ## Stage 5 Pre-Registered ML Decision Rule
 
-*Working rule. Finalize confidence level, block length, consistency thresholds, and the holdout criterion in git before training in Stage 6.*
+The exact settings are in [fx_stage5.yaml](../config/fx_stage5.yaml). With
+17 months of development history, use expanding training windows and three
+forward blocks in April–June, July–September and October–December 2024.
+Use chronological validation inside training windows. A training label
+must be known before the test block starts. Purge the five preceding
+scheduled weekdays from training signals. For label-based fold diagnostics,
+keep test labels whose endpoints stay in the test block. Trading scores
+use all eligible trades in each block. The Stage 5 dry run scores the
+already-frozen trend rule and passive references.
 
-Adopt an ML variant only if all four conditions hold.
+Define the logistic target as whether the cutoff midpoint rises between
+session t and t+5 scheduled weekdays. Drop ties and missing endpoints.
+Fit transforms only on that fold's permitted training rows. Use the
+Stage 2 trade engine and the Stage 3 execution and funding rules for every
+candidate and comparator. Freeze probability-to-position mapping and
+feature availability before candidate scoring.
 
-1. The paired block-bootstrap confidence interval for the candidate's net Sharpe minus the baseline's lies entirely above zero.
-2. The improvement is positive across most test years and pairs and withstands a check for dependence on a single pair or year.
-3. The improvement survives doubled execution costs under the documented financing assumptions.
-4. The chosen variant meets the published requirement on the locked test period, evaluated once alongside the frozen baseline.
+Use a paired moving-block bootstrap on the common daily-return calendar.
+Draw 10,000 samples of contiguous 20-weekday blocks with replacement and
+use the same dates for all compared strategies. Leave missing daily
+returns missing. Report 95% percentile intervals and repeat at block
+lengths of 40 and 60 weekdays as sensitivity checks.
+For the volatility breakdown, use the prior day's two-pair average rolling
+volatility over 20 weekdays with at least 15 valid daily moves per pair.
+Freeze the dividing point at its median during the first permitted training
+window and apply it to the forward dates.
+
+Adopt a candidate only if all four conditions hold.
+
+1. On the pooled forward blocks, the candidate's net Sharpe exceeds the
+   frozen trend rule by at least 0.10. The paired 20-session one-sided
+   lower bound at the 0.05/8 tail quantile must be positive. Cap the
+   family at eight distinct scored ML variants, including feature
+   selections, model settings and seed choices used to select a variant.
+   Log each variant. Exact replays and pre-specified diagnostics count
+   separately from candidate selection.
+2. The candidate's lift is positive in at least two of three forward
+   blocks and at least four of six pairs. The portfolio lift remains
+   positive when each pair's booked P&L is removed in turn, with the
+   original allocation of the other pairs retained.
+3. Net Sharpe lift stays positive with doubled execution costs and the
+   same financing assumptions.
+4. After selection and freezing, the chosen candidate exceeds the
+   frozen trend rule by at least 0.10 net Sharpe on the single 2025
+   evaluation. Use matched dates and confirm six-pair data coverage and
+   eligibility before running that evaluation.

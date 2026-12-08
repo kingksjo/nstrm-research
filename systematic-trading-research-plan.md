@@ -172,7 +172,7 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 
 **Walk-forward specification**
 
-- Use an expanding training window and forward test blocks, retraining after each block. Start from the draft of roughly eight training years and one-year test blocks, then fix feasible windows based on verified coverage before fitting.
+- Use expanding training windows and three forward blocks covering April through December 2024 under the [frozen FX protocol](docs/decisions.md#stage-5-pre-registered-ml-decision-rule). Stage 5 dry-runs the folds with the frozen strategy. Refitting begins with Stage 6.
 - **Embargo:** drop training samples whose label horizon overlaps the test block, with a gap at least as long as the label horizon.
 - Hyperparameter tuning happens only inside the training window, using time-ordered validation (never shuffled cross-validation).
 - The locked test period is excluded from every step above.
@@ -181,7 +181,7 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 
 - **Block bootstrap** (stationary or fixed blocks of about 20 to 60 days) on daily returns to get confidence intervals for Sharpe.
 - **Paired block bootstrap.** Resample the same date blocks for the candidate and baseline, then recompute their net Sharpe difference in each resample. This gives a confidence interval for improvement while preserving the pairing.
-- **Deflated Sharpe ratio** (Bailey and López de Prado) or a comparable correction using the number of trials in the trial log.
+- Use a Bonferroni-adjusted bootstrap lower bound with a fixed budget of eight distinct scored ML variants. Record all variants in the trial log.
 - **Regime and subsample slicing:** by year, by market, by volatility regime, and by high and low cost assumptions.
 
 **Pre-registration.** Write the ML decision rule (see Stage 6) into the repo before training any model, and commit it.
@@ -223,12 +223,7 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 - Ablate each feature group, and test the model on shuffled labels as a leakage and overfitting check.
 - Report feature-importance stability across folds, and per-market and per-year results.
 
-**6.7 Pre-registered decision rule.** Adopt an ML variant only if all of the following hold:
-
-1. The paired bootstrap confidence interval for the candidate's net Sharpe minus the baseline's net Sharpe lies entirely above zero.
-2. The improvement is positive in most test years and most markets, and is not driven by a single market or year.
-3. It survives doubled execution costs under the documented financing assumptions.
-4. It meets the pre-registered holdout criterion in a single evaluation against the frozen baseline.
+**6.7 Pre-registered decision rule.** Apply the [frozen thresholds](docs/decisions.md#stage-5-pre-registered-ml-decision-rule) for uplift, uncertainty, consistency, doubled costs and the single 2025 comparison.
 
 If not, the conclusion is that no edge from the ML layer was demonstrated, which is a valid and useful finding.
 

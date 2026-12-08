@@ -85,6 +85,20 @@ logged in `experiments/fx_trials.sqlite3`. The report compares daily scores
 on the same dates. See the
 [benchmark protocol](docs/decisions.md#stage-4-development-benchmarks).
 
+## Stage 5 FX Evaluation
+
+With the recorded Stage 3 and Stage 4 artifacts available, run the evaluation
+dry run on the frozen strategy and passive references.
+
+```powershell
+python -m src.fx_evaluate
+```
+
+The command records its audited fold calendar, bootstrap samples, report and
+uncertainty chart under `reports/fx_stage5/` and logs its outcome in
+`experiments/fx_trials.sqlite3`. See the
+[evaluation and ML decision rules](docs/decisions.md#stage-5-pre-registered-ml-decision-rule).
+
 ## Stage 0 Quickstart
 
 1. Create/activate a Python 3.11+ virtual environment and install pinned dependencies:
