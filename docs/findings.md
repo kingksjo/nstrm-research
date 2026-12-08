@@ -153,8 +153,31 @@ Stage-by-stage observations and verdicts.
   The 2025 holdout remains locked.
 
 ## Stage 5 — Evaluation Protocol
-- **Status:** Not started
-- **Dry-run notes:** *TBD*
+
+- **Frozen protocol** Commit `bc5c13e70e3a` defines three expanding forward
+  blocks and the ML acceptance criteria. Each block purges five scheduled
+  weekdays of training signals and enforces label availability. The blocks
+  contain 65, 66 and 60 matched trading returns. The 2025 holdout and ML
+  fitting remain outside the dry run.
+- **Uncertainty** With 20-weekday blocks, the full development Sharpe
+  advantage over holding USD/JPY was 0.02 with a 95% interval of
+  [−2.26, 2.51]. The advantage over the equal-weight basket was 0.26
+  [−1.98, 2.81]. On the 191 pooled forward dates, the corresponding
+  differences were 0.46 [−2.13, 3.29] and 1.13 [−1.61, 3.97].
+  Both benchmark intervals still span zero at block lengths of 40 and
+  60 weekdays.
+- **Stability** Trend beat holding USD/JPY on Sharpe in July–September.
+  USD/JPY led in the other two forward blocks. Trend also had a higher
+  point estimate on the lower-volatility forward dates. The split is
+  descriptive and used a threshold learned only from the first training
+  window. At doubled execution costs, the development trend Sharpe was 0.487.
+- **Reproducibility** Run `20261208T141026-c3adb007` used config
+  `02c968928509` and data `e754836581cd`. Its replay
+  `20261208T141042-847c65ca` matched all 60,000 bootstrap draws, fold
+  assignments and intervals. Both runs were logged. The report, chart and
+  detailed artifacts are under `reports/fx_stage5/20261208T141026-c3adb007/`.
+- **Next** Validate the four additional G10 pairs and rerun the frozen
+  baseline on the common six-pair development sample before fitting ML.
 
 ## Stage 6 — ML Layer Verdict
 - **Status:** Not started
