@@ -8,6 +8,7 @@ from src.evaluation.fx_protocol import forward_folds
 
 pytest.importorskip("sklearn", reason="Stage 6 requires requirements/ml.txt")
 
+from src.fx_logistic import _logged_orders  # noqa: E402
 from src.models.fx_logistic import (  # noqa: E402
     fold_panel,
     forecasts_from_probabilities,
@@ -62,3 +63,26 @@ def test_forecast_smoother_leaves_gaps_as_no_instruction():
     probabilities = pd.DataFrame({"EURUSD": [0.50, 0.90, np.nan, 0.10, 0.50]})
     forecast = forecasts_from_probabilities(probabilities, SETTINGS)
     np.testing.assert_allclose(forecast["EURUSD"], [0.0, 0.5, np.nan, -0.25, -0.125])
+
+
+def test_forecast_audit_matches_each_date_and_pair_once():
+    dates = pd.bdate_range("2024-01-01", periods=2, name="session_date")
+    pairs = ["EURUSD", "USDJPY"]
+    index = pd.MultiIndex.from_product(
+        [["fold_1"], dates, pairs], names=["fold", "session_date", "pair"]
+    )
+    predictions = pd.DataFrame({"probability_up": [0.55, 0.45, 0.70, np.nan]}, index=index)
+    quotes = pd.DataFrame(
+        {
+            key: dates.tz_localize("UTC")
+            for key in ("signal_target_utc", "signal_quote_utc", "london_quote_utc")
+        },
+        index=dates,
+    )
+    midpoints = pd.DataFrame(1.0, index=dates, columns=pairs)
+    orders, audit = _logged_orders(predictions, midpoints, dict.fromkeys(pairs, quotes), SETTINGS)
+    assert audit.index.equals(index.droplevel("fold"))
+    assert audit["fold"].eq("fold_1").all()
+    pd.testing.assert_frame_equal(
+        audit["forecast"].unstack("pair").rename_axis(columns=None), orders, check_freq=False
+    )

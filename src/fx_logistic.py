@@ -62,10 +62,10 @@ def _frozen_inputs(config):
 
 
 def _logged_orders(predictions, midpoints, sessions, model):
-    by_date = predictions.droplevel("fold")
+    by_date = predictions.reset_index(level="fold")
     probabilities = by_date["probability_up"].unstack("pair").reindex_like(midpoints)
     orders = forecasts_from_probabilities(probabilities, model)
-    final_forecast = orders.stack().rename("forecast")
+    final_forecast = orders.rename_axis(columns="pair").stack().rename("forecast")
     quotes = pd.concat(
         {
             pair: frame[["signal_target_utc", "signal_quote_utc", "london_quote_utc"]]
@@ -73,8 +73,7 @@ def _logged_orders(predictions, midpoints, sessions, model):
         },
         names=["pair", "session_date"],
     ).swaplevel()
-    audit = by_date.join(quotes).join(final_forecast)
-    audit["fold"] = predictions.index.get_level_values("fold")
+    audit = by_date.join(quotes, validate="one_to_one").join(final_forecast, validate="one_to_one")
     eligible = audit.loc[audit["forecast"].notna()]
     if not eligible["signal_quote_utc"].le(eligible["signal_target_utc"]).all():
         raise ValueError("A model forecast is missing a valid decision quote.")
