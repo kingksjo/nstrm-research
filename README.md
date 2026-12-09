@@ -168,6 +168,7 @@ diagnostic datasets and exits with code 1 when the pilot needs review. Check
 ## Documentation & Outputs
 
 - Written decisions and stage findings: [docs/](docs/README.md)
+- [Stage 6 logistic and notebook workflow](docs/fx_stage6_workflow.md)
 - Generated charts and tables (gitignored): `reports/`
 - FX scenario log: `experiments/fx_trials.sqlite3`
 - Stage 0 toy run log: `experiments/trial_log.csv`
