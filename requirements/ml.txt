@@ -1,2 +1,3 @@
-# Stage 6 (ML Layer): scikit-learn, lightgbm, torch or tensorflow, optuna, shap.
+# Stage 6 FX logistic regression.
 -r research.txt
+scikit-learn==1.8.0

@@ -187,6 +187,37 @@ Adopt a candidate only if all four conditions hold.
    evaluation. Use matched dates and confirm six-pair data coverage and
    eligibility before running that evaluation.
 
+## Stage 6 First Logistic Candidate
+
+Freeze [fx_stage6_logistic.yaml](../config/fx_stage6_logistic.yaml) before
+scoring. Use one pooled logistic regression with the default L2 penalty,
+`C=1`, a fold-local standard scaler, and no hyperparameter search or pair
+identifiers. Inputs are 1-, 5- and 20-session midpoint returns, 20-session
+daily volatility and the 5-to-20-session daily volatility ratio. Use
+scheduled weekdays and no forward fill. Rolling sample standard deviations
+require 4 of 5 and 15 of 20 valid adjacent returns. Keep rows with all five
+features. Eligible test targets are used only for prediction diagnostics.
+
+Trade `clip((p - 0.50) / 0.20, -1, 1)`, smoothed with a causal EMA of
+alpha 0.50 per pair. Carry the smoother across folds, skip gaps in its
+updates, and send no instruction on a missing prediction. The model starts
+flat on the first forward cutoff. The trend comparator retains its existing
+positions and is verified against the frozen full run. Pair the comparisons
+from the first eligible London execution date onward. Use dates where the
+candidate and baseline both have observed adjacent equity marks at 1x and
+2x costs. Apply that shared calendar to all consistency checks. Plot and
+report compounding, drawdown and turnover on the matched dates.
+
+Pair contribution Sharpe uses booked daily pair P&L divided by previous
+portfolio equity. For each drop-one check, recompute returns from booked
+equity less that pair's cumulative P&L, with all other allocations retained.
+Use the primary fold-aligned scores for selection. The two feature-group
+ablations and one seeded within-pair training-label shuffle are prespecified
+diagnostics on the same rows and use the same mapping. Record their trading
+and prediction scores, plus standardized coefficients by fold. Diagnostics
+cannot replace the one candidate. The single 2025 comparison stays locked
+unless a selected and frozen candidate passes the forward decision rule.
+
 ## Six-pair development baseline
 
 - Add GBP/USD, AUD/USD, USD/CAD and USD/CHF using the same HistData bid

@@ -1,0 +1,17 @@
+experiment: fx_pooled_logistic_v1
+baseline_config: config/fx_six_pair_baseline.yaml
+baseline_config_hash: 2544290f9167
+baseline_portfolio_hashes:
+  1x: 5f1dadeb34f4
+  2x: 8445a41e5601
+protocol_config: config/fx_stage5.yaml
+protocol_hash: 7904a8fe43a1
+model:
+  seed: 60601
+  C: 1.0
+  return_windows: [1, 5, 20]
+  vol_windows: [5, 20]
+  vol_min_observations: [4, 15]
+  full_size_probability_distance: 0.20
+  forecast_alpha: 0.50
+diagnostics: [returns_only, volatility_only, shuffled_labels]
