@@ -222,6 +222,18 @@ Stage-by-stage observations and verdicts.
   is retained in the trial log. The 2025 holdout remains locked. See
   `reports/fx_stage6/20261209T065559-1a169cbf/` and the
   [notebook workflow](fx_stage6_workflow.md).
+- **Follow-up** The forecast lost to the training up-rate on log loss
+  in every quarter, with the largest gap in July–September. Measuring
+  the price move from the tradable London entry flipped the direction
+  on 49 of 1,018 comparable pair-dates (4.8%). The model's pooled AUC
+  moved from 0.423 to 0.433, and its log loss remained worse than the
+  training reference. This timing check used the saved predictions and
+  quotes. [Forecast and timing report](results/fx_stage6_diagnostics.md)
+- **Stage 6 conclusion** This trial did not demonstrate an FX ML edge.
+  The observed forecast weakness across the three blocks and the small
+  timing effect give little reason to run a second candidate on this
+  hypothesis. Close Stage 6 with the trend rule as the research benchmark
+  and the 2025 holdout locked. One candidate was scored.
 
 ## Stage 7 — Commodity Futures Extension
 - **Status:** Deferred until after the FX study

@@ -36,3 +36,19 @@ python notebooks/inspect_notebook.py notebooks/fx_stage6_review.ipynb --cell sco
 Both commands skip saved outputs. Use `--offset` and `--limit` to page
 through a long notebook or cell. For a run artifact, read Parquet schema
 and row count first, then select the columns and a small sample you need.
+
+## Inspect the forecast and London entry timing
+
+From the repository root, with the original run and the six-pair
+development data available, run:
+
+```powershell
+python -m src.fx_logistic_diagnose
+```
+
+The command checks the original manifest, forecast ledger and fold membership
+against the published SHA-256 values, then compares the original five-day
+target with a target that starts at the London midpoint. It uses the same
+ending price for both and keeps the existing forecasts. Use `--run` if the
+original run directory lives elsewhere. The [diagnostic report](results/fx_stage6_diagnostics.md)
+is available in Git.

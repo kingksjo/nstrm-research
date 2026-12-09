@@ -7,6 +7,7 @@ This folder records the decisions and findings behind the [FX-first research pla
 - [Research runbook](runbook.md) covers data preparation and the earlier stage commands.
 - [Stage 6 workflow](fx_stage6_workflow.md) covers scoring, replay and notebook inspection.
 - [Stage 6 notebook](../notebooks/fx_stage6_review.ipynb) shows the saved scorecard and chart.
+- [Stage 6 follow-up](results/fx_stage6_diagnostics.md) compares forecast quality by quarter and by entry time.
 
 ## Local outputs
 

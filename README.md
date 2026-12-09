@@ -7,11 +7,13 @@ trend rule after trading and overnight financing costs.
 
 The first Stage 6 logistic model trailed the six-pair trend rule on the same
 179 forward dates in 2024. The model lost **2.17%** after modeled costs and
-the trend rule gained **0.69%**. The 2025 holdout remains locked.
+the trend rule gained **0.69%**. Stage 6 closes with trend as the benchmark.
+The 2025 holdout remains locked.
 
 | Start here | What it contains |
 | --- | --- |
 | [Stage 6 notebook](notebooks/fx_stage6_review.ipynb) | Saved scorecard and equity chart, visible without market data |
+| [Stage 6 follow-up](docs/results/fx_stage6_diagnostics.md) | Forecast quality by quarter and the effect of entering at London |
 | [Stage findings](docs/findings.md) | Results and provenance from data validation through the ML comparison |
 | [Research plan](systematic-trading-research-plan.md) | Stage goals, protocol and adoption criteria |
 | [Stage 6 workflow](docs/fx_stage6_workflow.md) | Replay, inspect and audit the model run |

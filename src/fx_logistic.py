@@ -38,7 +38,8 @@ CONFIG = Path("config/fx_stage6_logistic.yaml")
 PROTOCOL_KEYS = ("test_blocks", "label_horizon_sessions", "bootstrap", "adoption")
 
 
-def _frozen_inputs(config):
+def load_frozen_logistic_inputs(config):
+    """Verify and load the frozen Stage 6 development inputs and protocol."""
     baseline = load_config(config["baseline_config"])
     stage5 = yaml.safe_load(Path(config["protocol_config"]).read_text(encoding="utf-8"))
     protocol = {name: stage5[name] for name in PROTOCOL_KEYS}
@@ -98,7 +99,7 @@ def _simulate(sessions, forecasts, settings, dates, out):
 
 def run_logistic(output_root: Path, log: Path, replay_of: Path | None) -> Path:
     config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
-    sessions, inputs, protocol, dates, settings, lookback = _frozen_inputs(config)
+    sessions, inputs, protocol, dates, settings, lookback = load_frozen_logistic_inputs(config)
     git = get_git_info()
     identity = {
         "experiment": config["experiment"],

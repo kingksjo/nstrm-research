@@ -9,6 +9,7 @@ from src.evaluation.fx_protocol import forward_folds
 pytest.importorskip("sklearn", reason="Stage 6 requires requirements/ml.txt")
 
 from src.fx_logistic import _logged_orders  # noqa: E402
+from src.fx_logistic_diagnose import _paired_targets, _price_windows  # noqa: E402
 from src.models.fx_logistic import (  # noqa: E402
     fold_panel,
     forecasts_from_probabilities,
@@ -86,3 +87,31 @@ def test_forecast_audit_matches_each_date_and_pair_once():
     pd.testing.assert_frame_equal(
         audit["forecast"].unstack("pair").rename_axis(columns=None), orders, check_freq=False
     )
+
+
+def test_entry_diagnostic_uses_same_end_and_excludes_ties_and_missing_quotes():
+    dates = pd.bdate_range("2024-02-02", periods=4, name="session_date")
+    ny = dates.tz_localize("UTC") + pd.Timedelta(hours=22)
+    london = pd.to_datetime(["2024-02-05 08:00", "2024-02-06 08:00", None, None], utc=True)
+    sessions = {
+        "EURUSD": pd.DataFrame(
+            {
+                "signal_bid": [100.0, 101.0, 100.0, 103.0],
+                "signal_ask": [100.0, 101.0, 100.0, 103.0],
+                "signal_target_utc": ny,
+                "signal_quote_utc": ny,
+                "london_bid": [102.0, 100.0, np.nan, np.nan],
+                "london_ask": [102.0, 100.0, np.nan, np.nan],
+                "london_quote_utc": london,
+            },
+            index=dates,
+        )
+    }
+    index = pd.MultiIndex.from_product([dates[:3], ["EURUSD"]], names=["session_date", "pair"])
+    rows = pd.DataFrame({"target": [1.0, 0.0, 1.0], "label_end": dates[1:]}, index=index)
+
+    paired = _paired_targets(rows, _price_windows(sessions, horizon=1))
+    assert paired.index.equals(index[:1])
+    assert paired["target"].iloc[0] == 1.0
+    assert paired["london_target"].iloc[0] == 0.0
+    assert paired["exit_date"].iloc[0] == dates[1]

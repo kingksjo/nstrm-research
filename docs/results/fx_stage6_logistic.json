@@ -5,6 +5,10 @@
   "data_version": "276a8693d604",
   "holdout_scored": false,
   "manifest_sha256": "84f3e42e07998c81fe451247af44ec9df303b41963f245c6e7a9f5deeed92544",
+  "artifact_sha256": {
+    "logistic/predictions.parquet": "3a138739d91fa579422bc8ae1f0e375bded783bda140c636e1211026050314bb",
+    "fold_rows.parquet": "ce39d8248896e726044e43b8ef84d9178a549832a90d490418dbe9c2e16987e5"
+  },
   "comparison": {
     "scores": {
       "trend": {
