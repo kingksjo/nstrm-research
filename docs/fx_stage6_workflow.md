@@ -4,7 +4,7 @@ From the repository root, with the project virtual environment active and
 the audited development inputs in place, run the frozen first comparison.
 
 ```powershell
-python -m pip install -r requirements/ml.txt
+python -m pip install -r requirements/lock.txt -r requirements/ml.txt
 python -m src.fx_logistic
 ```
 
@@ -14,11 +14,17 @@ manifest and a log in `experiments/fx_trials.sqlite3`. To verify a run,
 pass `--replay-of` with its `manifest.json` path. The replay checks the
 scores and audit fingerprints against the supplied run.
 
-Open `notebooks/fx_stage6_review.ipynb` in Jupyter with the project Python
-kernel to browse the scorecard and chart. It reads the latest completed
-score by default. Set `RUN_ID` in the first code cell to review a specific
-run. The training and backtest live in the CLI. Save the notebook with
-outputs cleared so they stay in the run directory.
+Open the [Stage 6 notebook](../notebooks/fx_stage6_review.ipynb) to see the
+saved scorecard and chart. Rerunning it with the project Python kernel uses
+the [published score snapshot](results/fx_stage6_logistic.json) when the
+official local run artifacts are absent. Use a kernel from the project
+environment. Install `jupyterlab` in that environment if you need to launch
+Jupyter locally.
+
+Set `RUN_ID` in the first code cell to inspect another completed local run.
+The prediction preview uses that run's local Parquet file. Commit only the
+published scorecard and chart outputs. Keep the per-prediction preview and
+vendor data local. The training and backtest live in the CLI.
 
 For compact inspection, read the outline, then read only the relevant cell.
 

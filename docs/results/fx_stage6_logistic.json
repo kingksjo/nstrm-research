@@ -1,0 +1,42 @@
+{
+  "run_id": "20261209T065559-1a169cbf",
+  "git_commit": "5cbc4d3498be",
+  "config_hash": "df24c76c43db",
+  "data_version": "276a8693d604",
+  "holdout_scored": false,
+  "manifest_sha256": "84f3e42e07998c81fe451247af44ec9df303b41963f245c6e7a9f5deeed92544",
+  "comparison": {
+    "scores": {
+      "trend": {
+        "net_return": 0.006936058752591956,
+        "sharpe": 0.17654063810136045,
+        "drawdown": -0.05334862837237442,
+        "mean_daily_turnover": 0.34107855204735865,
+        "matched_dates": 179
+      },
+      "logistic": {
+        "net_return": -0.021664908302451602,
+        "sharpe": -1.6569416608686987,
+        "drawdown": -0.031085427501268637,
+        "mean_daily_turnover": 0.09630328228004183,
+        "matched_dates": 179
+      },
+      "trend_2x": {
+        "net_return": 0.0033502635496951427,
+        "sharpe": 0.10287253751067311,
+        "drawdown": -0.055900905541519275,
+        "mean_daily_turnover": 0.3410739398222558,
+        "matched_dates": 179
+      },
+      "logistic_2x": {
+        "net_return": -0.022635818925377804,
+        "sharpe": -1.7323568870195776,
+        "drawdown": -0.031658807210853124,
+        "mean_daily_turnover": 0.0963034456810683,
+        "matched_dates": 179
+      }
+    },
+    "sharpe_lift": -1.833482298970059,
+    "cleared_forward_gate": false
+  }
+}
