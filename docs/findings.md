@@ -201,9 +201,27 @@ Stage-by-stage observations and verdicts.
   fingerprints. Both were logged. The report and ledgers are in
   `reports/fx_six_pair_baseline/20261208T144007-43c5e527/`. The manifest
   SHA-256 is `07a6ed0b23f32cee4f56035776921ace7c404d1c754fcb21836f4eed849d7868`.
-- **Next** Fit the first logistic model on the six-pair development data
-  with the frozen Stage 5 folds. ML candidate trials are still at zero.
-  The 2025 holdout remains locked.
+- **First logistic candidate** The pooled model returned **−2.17%** net
+  with −1.657 Sharpe on 179 matched forward dates. The trend comparator
+  returned **+0.69%** with +0.177 Sharpe on those same dates. The model
+  turned over less of the portfolio per day (9.63% versus 34.11%). Its
+  net Sharpe lift was −1.833, with a paired 20-session 95% interval of
+  [−4.541, +0.083] and an adjusted lower bound of −5.365. It led in one
+  of three blocks and one of six pair contributions. It trailed after
+  removing each pair in turn and at doubled execution costs.
+- **Prediction diagnostics** The model's AUC was 0.423 across 1,024
+  labeled predictions. Its log loss was 0.718 versus 0.694 for the
+  constant forecast taken from each fold's training up-rate. Both feature
+  ablations trailed the trend rule. The single shuffled-label fit posted
+  +0.163 Sharpe lift and is a prespecified diagnostic.
+- **Verdict and replay** The candidate failed the forward gate. One
+  distinct candidate and three diagnostics were scored. Run
+  `20261209T065559-1a169cbf` and exact replay `20261209T065633-603e878d`
+  matched fit summaries, predictions, ledgers and comparison results.
+  An earlier attempt stopped on a forecast audit join before scoring and
+  is retained in the trial log. The 2025 holdout remains locked. See
+  `reports/fx_stage6/20261209T065559-1a169cbf/` and the
+  [notebook workflow](fx_stage6_workflow.md).
 
 ## Stage 7 — Commodity Futures Extension
 - **Status:** Deferred until after the FX study
