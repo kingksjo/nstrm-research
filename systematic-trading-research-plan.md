@@ -4,11 +4,11 @@
 
 ## 1. Purpose, scope and principles
 
-**Goal.** Build a reproducible daily FX research pipeline. Start with a simple trend rule on EUR/USD and USD/JPY, then test whether machine learning improves the rule's results after trading and overnight financing costs. Commodity futures are a later extension.
+**Goal.** Validate a daily trading algorithm for a forex bot. Build a reproducible FX research pipeline, starting with a simple trend rule on EUR/USD and USD/JPY, then test whether machine learning improves results after trading and overnight financing costs. Commodity futures are a later extension.
 
 **Primary deliverable.** A backtester, a reproducible baseline, and a report on whether ML improved results on later, unseen dates. A baseline is the fixed rule the model has to beat. The first deliverable is a verified one-month FX sample for both pairs and a short coverage report.
 
-**Non-goals.** Intraday or high-frequency work, live execution, discretionary overlays, and any claim of profitability.
+**Research-phase non-goals.** Intraday or high-frequency work, live execution, discretionary overlays, and any claim of profitability.
 
 **Principles**
 
@@ -228,6 +228,21 @@ IDM is an optional diversification multiplier that scales up the portfolio becau
 If not, the conclusion is that no edge from the ML layer was demonstrated, which is a valid and useful finding.
 
 **Gate.** Verdict written up from the decision rule, with the trial count disclosed.
+
+### Forex bot research path
+
+The first ML comparison closed with the trend rule as the research benchmark.
+Audit earlier history for the same six FX pairs, including both daily quote
+windows and usable overnight financing inputs. Report common coverage and
+gaps before expanding the development window. Replay the frozen trend rule
+on the verified history and compare it with simple benchmarks after costs.
+Keep 2025 reserved for a candidate that passes its predeclared forward checks.
+
+If the broader history supports a new strategy hypothesis, define its rule
+and evaluation criteria before scoring. Paper trading is a separate software
+milestone. Use live prices and simulated orders to verify signal timing, order
+handling, position tracking and risk limits. Commodity futures remain deferred
+while the forex bot is the priority.
 
 ## 10. Stage 7: Commodity futures extension
 

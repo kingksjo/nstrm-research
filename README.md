@@ -1,7 +1,8 @@
 # nstrm-research
 
 An FX-first study of whether machine learning can improve a simple currency
-trend rule after trading and overnight financing costs.
+trend rule after trading and overnight financing costs. The longer-term goal
+is to validate an algorithm for a forex trading bot.
 
 ## Current result
 
@@ -9,6 +10,10 @@ The first Stage 6 logistic model trailed the six-pair trend rule on the same
 179 forward dates in 2024. The model lost **2.17%** after modeled costs and
 the trend rule gained **0.69%**. Stage 6 closes with trend as the benchmark.
 The 2025 holdout remains locked.
+
+**Next milestone.** Audit earlier FX data for all six pairs, then replay the
+frozen trend benchmark across the verified history. See the
+[forex bot research path](systematic-trading-research-plan.md#forex-bot-research-path).
 
 | Start here | What it contains |
 | --- | --- |
